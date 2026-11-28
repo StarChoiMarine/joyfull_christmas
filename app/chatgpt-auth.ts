@@ -1,6 +1,7 @@
 import { cookies, headers } from "next/headers";
+import { env } from "cloudflare:workers";
 import { redirect } from "next/navigation";
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, isNull } from "drizzle-orm";
 import { getDb } from "../db";
 import { accountSessions, profiles } from "../db/schema";
 import { hashSessionToken } from "../lib/password-auth";
@@ -29,11 +30,15 @@ export const ACCOUNT_SESSION_COOKIE = "gippeun_session";
 export async function getChatGPTUser(): Promise<ChatGPTUser | null> {
   const sessionUser = await getAccountSessionUser();
   if (sessionUser) return sessionUser;
+  if (env.JOYFUL_TREE_ACCOUNT_ONLY === "true") return null;
 
   const requestHeaders = await headers();
   const userId = requestHeaders.get(USER_ID_HEADER);
   const email = requestHeaders.get(USER_EMAIL_HEADER);
   if (!userId || !email) return null;
+  const [profile] = await getDb().select({ archivedAt: profiles.archivedAt })
+    .from(profiles).where(eq(profiles.userId, userId)).limit(1);
+  if (profile?.archivedAt) return null;
 
   const encodedFullName = requestHeaders.get(USER_FULL_NAME_HEADER);
   const fullName =
@@ -114,7 +119,7 @@ async function getAccountSessionUser(): Promise<ChatGPTUser | null> {
     })
     .from(accountSessions)
     .innerJoin(profiles, eq(accountSessions.userId, profiles.userId))
-    .where(and(eq(accountSessions.tokenHash, tokenHash), gt(accountSessions.expiresAt, new Date().toISOString())))
+    .where(and(eq(accountSessions.tokenHash, tokenHash), gt(accountSessions.expiresAt, new Date().toISOString()), isNull(profiles.archivedAt)))
     .limit(1);
   if (!session || !session.loginId) return null;
   return {

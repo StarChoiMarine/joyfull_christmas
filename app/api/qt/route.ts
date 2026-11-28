@@ -4,7 +4,7 @@ import { getDb } from "../../../db";
 import { communityQts } from "../../../db/schema";
 import {
   ensureProfile,
-  getTodayCommunityQt,
+  getCommunityQts,
   publicError,
   seoulDayKey,
 } from "../../../lib/mvp";
@@ -17,11 +17,10 @@ const qtSchema = z.object({
 export async function GET() {
   try {
     const user = await getChatGPTUser();
-    if (!user) return Response.json({ error: "로그인이 필요해요." }, { status: 401 });
+    if (!user || user.mustChangePassword) return Response.json({ error: "로그인이 필요해요." }, { status: 401 });
 
     const profile = await ensureProfile(user);
-    const dailyQt = await getTodayCommunityQt(profile.userId);
-    return Response.json({ dailyQt });
+    return Response.json({ dailyQts: await getCommunityQts(profile.userId, { dayKey: seoulDayKey() }) });
   } catch (error) {
     return Response.json({ error: publicError(error) }, { status: 500 });
   }
@@ -30,33 +29,18 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const user = await getChatGPTUser();
-    if (!user) return Response.json({ error: "로그인이 필요해요." }, { status: 401 });
+    if (!user || user.mustChangePassword) return Response.json({ error: "로그인이 필요해요." }, { status: 401 });
 
     const payload = qtSchema.parse(await request.json());
     const profile = await ensureProfile(user);
     const dayKey = seoulDayKey();
-    const [created] = await getDb()
-      .insert(communityQts)
-      .values({
-        id: crypto.randomUUID(),
-        dayKey,
-        authorId: profile.userId,
-        verseReference: payload.verseReference,
-        summary: payload.summary,
-        createdAt: new Date().toISOString(),
-      })
-      .onConflictDoNothing()
-      .returning({ id: communityQts.id });
+    const id = crypto.randomUUID();
+    const createdAt = new Date().toISOString();
+    await getDb().insert(communityQts).values({ id, dayKey, authorId: profile.userId, ...payload, createdAt });
 
-    const dailyQt = await getTodayCommunityQt(profile.userId, dayKey);
-    if (!created) {
-      return Response.json(
-        { error: "오늘의 공동 QT는 이미 나누어졌어요.", dailyQt },
-        { status: 409 },
-      );
-    }
-
-    return Response.json({ dailyQt }, { status: 201 });
+    return Response.json({
+      dailyQt: { id, dayKey, authorName: profile.displayName, ...payload, createdAt, likeCount: 0, likedByMe: false },
+    }, { status: 201 });
   } catch (error) {
     if (error instanceof z.ZodError) {
       return Response.json(

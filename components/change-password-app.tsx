@@ -3,6 +3,8 @@
 import { Check, LoaderCircle, TreePine } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
+import { MIN_PASSWORD_LENGTH } from "../lib/password-auth";
+import PasswordField from "./password-field";
 
 export function PasswordForm({ onSuccess }: { onSuccess?: () => void }) {
   const [currentPassword, setCurrentPassword] = useState("");
@@ -43,9 +45,9 @@ export function PasswordForm({ onSuccess }: { onSuccess?: () => void }) {
 
   return (
     <form onSubmit={submit} className="auth-form">
-      <label>현재 비밀번호<input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} maxLength={200} required /></label>
-      <label>새 비밀번호<input type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} minLength={10} maxLength={200} required /></label>
-      <label>새 비밀번호 확인<input type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} minLength={10} maxLength={200} required /></label>
+      <PasswordField label="현재 비밀번호" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} maxLength={200} required />
+      <PasswordField label="새 비밀번호" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} minLength={MIN_PASSWORD_LENGTH} maxLength={200} required />
+      <PasswordField label="새 비밀번호 확인" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} minLength={MIN_PASSWORD_LENGTH} maxLength={200} required />
       {error && <div className="auth-error" role="alert">{error}</div>}
       {saved && <div className="settings-success" role="status">비밀번호를 변경했어요.</div>}
       <button className="primary-button auth-submit" type="submit" disabled={busy}>{busy ? <LoaderCircle className="spin" size={18} /> : <Check size={18} />}비밀번호 저장</button>
@@ -67,7 +69,7 @@ export default function ChangePasswordApp({ displayName, returnTo }: { displayNa
         <div className="auth-emblem"><TreePine size={34} /></div>
         <span className="eyebrow">WELCOME, {displayName}</span>
         <h1>나만의 비밀번호 만들기</h1>
-        <p>첫 로그인에는 임시 비밀번호를 바꿔야 해요. 영문과 숫자를 포함해 10자 이상으로 만들어 주세요.</p>
+        <p>첫 로그인에는 임시 비밀번호를 바꿔야 해요. 새 비밀번호는 {MIN_PASSWORD_LENGTH}자 이상으로 만들어 주세요.</p>
         <PasswordForm onSuccess={() => { window.location.href = returnTo; }} />
         <button type="button" className="auth-admin-link" onClick={() => void switchAccount()}>다른 계정으로 로그인</button>
       </section>

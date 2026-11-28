@@ -1,4 +1,4 @@
-import { and, count, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, isNull, sql } from "drizzle-orm";
 import { getDb } from "../db";
 import {
   communityQts,
@@ -25,12 +25,11 @@ export function seoulDayEndIso(dayKey = seoulDayKey()) {
   return new Date(`${dayKey}T23:59:59.999+09:00`).toISOString();
 }
 
-export async function getTodayCommunityQt(
+export async function getCommunityQts(
   viewerId: string,
-  dayKey = seoulDayKey(),
+  { dayKey, authorId, id }: { dayKey?: string; authorId?: string; id?: string },
 ) {
-  const db = getDb();
-  const [qt] = await db
+  return getDb()
     .select({
       id: communityQts.id,
       dayKey: communityQts.dayKey,
@@ -38,31 +37,31 @@ export async function getTodayCommunityQt(
       summary: communityQts.summary,
       authorName: profiles.displayName,
       createdAt: communityQts.createdAt,
+      likeCount: count(qtLikes.id),
+      likedByMe: sql<number>`max(case when ${qtLikes.userId} = ${viewerId} then 1 else 0 end)`.mapWith(Boolean),
     })
     .from(communityQts)
     .innerJoin(profiles, eq(communityQts.authorId, profiles.userId))
-    .where(eq(communityQts.dayKey, dayKey))
-    .limit(1);
+    .leftJoin(qtLikes, eq(qtLikes.qtId, communityQts.id))
+    .where(and(
+      isNull(profiles.archivedAt),
+      dayKey ? eq(communityQts.dayKey, dayKey) : undefined,
+      authorId ? eq(communityQts.authorId, authorId) : undefined,
+      id ? eq(communityQts.id, id) : undefined,
+    ))
+    .groupBy(communityQts.id)
+    .orderBy(desc(communityQts.createdAt), desc(communityQts.id));
+}
 
-  if (!qt) return null;
+export type DailyQt = Awaited<ReturnType<typeof getCommunityQts>>[number];
 
-  const [likeTotals, viewerLikes] = await Promise.all([
-    db
-      .select({ value: count(qtLikes.id) })
-      .from(qtLikes)
-      .where(eq(qtLikes.qtId, qt.id)),
-    db
-      .select({ id: qtLikes.id })
-      .from(qtLikes)
-      .where(and(eq(qtLikes.qtId, qt.id), eq(qtLikes.userId, viewerId)))
-      .limit(1),
-  ]);
-
-  return {
-    ...qt,
-    likeCount: Number(likeTotals[0]?.value ?? 0),
-    likedByMe: viewerLikes.length > 0,
-  };
+export async function findActiveRoomOwner(roomSlug: string) {
+  const [owner] = await getDb().select({
+    userId: profiles.userId,
+    displayName: profiles.displayName,
+    roomSlug: profiles.roomSlug,
+  }).from(profiles).where(and(eq(profiles.roomSlug, roomSlug), isNull(profiles.archivedAt))).limit(1);
+  return owner;
 }
 
 export async function ensureProfile(user: ChatGPTUser) {

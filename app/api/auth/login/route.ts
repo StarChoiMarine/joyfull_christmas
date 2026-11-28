@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { ACCOUNT_SESSION_COOKIE } from "../../../chatgpt-auth";
@@ -7,7 +7,7 @@ import { accountSessions, profiles } from "../../../../db/schema";
 import { createSessionToken, hashSessionToken, verifyPassword } from "../../../../lib/password-auth";
 
 const inputSchema = z.object({
-  loginId: z.string().trim().min(1).max(40),
+  loginId: z.string().trim().min(1).max(40).transform((value) => value.normalize("NFC")),
   password: z.string().min(1).max(200),
 });
 
@@ -20,7 +20,8 @@ export async function POST(request: Request) {
   }
 
   const db = getDb();
-  const [profile] = await db.select().from(profiles).where(eq(profiles.loginId, parsed.data.loginId)).limit(1);
+  const [profile] = await db.select().from(profiles)
+    .where(and(eq(profiles.loginId, parsed.data.loginId), isNull(profiles.archivedAt))).limit(1);
   const genericError = () => Response.json({ error: "아이디 또는 비밀번호가 올바르지 않아요." }, { status: 401 });
   if (!profile?.passwordHash || !profile.passwordSalt) return genericError();
 
@@ -30,21 +31,25 @@ export async function POST(request: Request) {
   }
 
   const valid = await verifyPassword(parsed.data.password, profile.passwordHash, profile.passwordSalt);
+  const unchanged = and(eq(profiles.userId, profile.userId), eq(profiles.passwordHash, profile.passwordHash), isNull(profiles.archivedAt));
   if (!valid) {
     const failures = profile.failedLoginCount + 1;
     await db.update(profiles).set({
       failedLoginCount: failures >= 5 ? 0 : failures,
       lockedUntil: failures >= 5 ? new Date(now + 15 * 60 * 1000).toISOString() : null,
-    }).where(eq(profiles.userId, profile.userId));
+    }).where(unchanged);
     return genericError();
   }
 
   const token = createSessionToken();
+  const tokenHash = await hashSessionToken(token);
   const expiresAt = new Date(now + SESSION_SECONDS * 1000).toISOString();
-  await Promise.all([
-    db.update(profiles).set({ failedLoginCount: 0, lockedUntil: null }).where(eq(profiles.userId, profile.userId)),
-    db.insert(accountSessions).values({ tokenHash: await hashSessionToken(token), userId: profile.userId, expiresAt }),
-  ]);
+  const session = await db.run(sql`
+    insert into ${accountSessions} (token_hash, user_id, expires_at)
+    select ${tokenHash}, ${profiles.userId}, ${expiresAt} from ${profiles} where ${unchanged}
+  `);
+  if (!session.meta.changes) return genericError();
+  await db.update(profiles).set({ failedLoginCount: 0, lockedUntil: null }).where(unchanged);
 
   (await cookies()).set(ACCOUNT_SESSION_COOKIE, token, {
     httpOnly: true,

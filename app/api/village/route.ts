@@ -1,11 +1,11 @@
 import { and, asc, count, eq, gte, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { getChatGPTUser } from "../../chatgpt-auth";
 import { getDb } from "../../../db";
-import { communityQts, mailItems, prayerReactions, prayerTopics, profiles, qtLikes } from "../../../db/schema";
+import { communityQts, mailItems, prayerReactions, prayerTopics, profiles, qtLikes, roomPrayerReactions } from "../../../db/schema";
 import { mondayOf } from "../../../lib/weekly-rotation";
 import {
   ensureProfile,
-  getTodayCommunityQt,
+  getCommunityQts,
   publicError,
   seoulDayEndIso,
   seoulDayKey,
@@ -21,7 +21,7 @@ export async function GET() {
     const dayKey = seoulDayKey();
     const week = mondayOf(dayKey)!;
     const weekStart = Date.parse(`${week}T00:00:00+09:00`) / 1000;
-    const [memberProfiles, activeTopics, todayReactions, dailyQt, letters, qts, amens] = await Promise.all([
+    const [memberProfiles, activeTopics, todayReactions, roomReactions, dailyQts, letters, qts, amens] = await Promise.all([
       db
         .select({
           userId: profiles.userId,
@@ -29,6 +29,7 @@ export async function GET() {
           roomSlug: profiles.roomSlug,
         })
         .from(profiles)
+        .where(isNull(profiles.archivedAt))
         .orderBy(asc(profiles.displayName))
         .limit(250),
       db
@@ -39,8 +40,9 @@ export async function GET() {
         .select({ ownerId: prayerTopics.ownerId })
         .from(prayerReactions)
         .innerJoin(prayerTopics, eq(prayerReactions.topicId, prayerTopics.id))
-        .where(eq(prayerReactions.dayKey, dayKey)),
-      getTodayCommunityQt(viewer.userId, dayKey),
+        .where(and(eq(prayerReactions.dayKey, dayKey), ne(prayerReactions.reactorId, prayerTopics.ownerId))),
+      db.selectDistinct({ ownerId: roomPrayerReactions.ownerId }).from(roomPrayerReactions).where(eq(roomPrayerReactions.dayKey, dayKey)),
+      getCommunityQts(viewer.userId, { dayKey }),
       db.select({ userId: mailItems.senderId, actions: count() }).from(mailItems)
         .where(and(
           gte(sql<number>`unixepoch(${mailItems.createdAt})`, weekStart),
@@ -69,7 +71,7 @@ export async function GET() {
     for (const topic of activeTopics) {
       prayerCounts.set(topic.ownerId, (prayerCounts.get(topic.ownerId) ?? 0) + 1);
     }
-    const prayedRooms = new Set(todayReactions.map((reaction) => reaction.ownerId));
+    const prayedRooms = new Set([...todayReactions, ...roomReactions].map((reaction) => reaction.ownerId));
     const dayEnd = seoulDayEndIso(dayKey);
 
     return Response.json({
@@ -89,7 +91,7 @@ export async function GET() {
           glowUntil: prayedToday ? dayEnd : null,
         };
       }),
-      dailyQt,
+      dailyQts,
       activity,
     });
   } catch (error) {

@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { getChatGPTUser } from "../../chatgpt-auth";
 import { getDb } from "../../../db";
@@ -23,16 +23,29 @@ const mailSchema = z.object({
 });
 
 export async function GET(request: Request) {
+  return getLetter(request, false);
+}
+
+export async function PATCH(request: Request) {
+  return getLetter(request, true);
+}
+
+async function getLetter(request: Request, markRead: boolean) {
   try {
     const user = await getChatGPTUser();
     if (!user || user.mustChangePassword) return Response.json({ error: "로그인이 필요해요." }, { status: 401, headers: privateMail });
     const id = new URL(request.url).searchParams.get("id");
     if (!id) return Response.json({ error: "편지를 다시 골라주세요." }, { status: 400, headers: privateMail });
-    const [mail] = await getDb().select().from(mailItems)
-      .where(and(eq(mailItems.id, id), eq(mailItems.recipientId, user.userId))).limit(1);
+    const db = getDb();
+    const addressedMail = and(eq(mailItems.id, id), eq(mailItems.recipientId, user.userId));
+    const [mail] = await db.select().from(mailItems).where(addressedMail).limit(1);
     if (!mail) return Response.json({ error: "편지를 찾을 수 없어요." }, { status: 404, headers: privateMail });
     if (mail.openAt && Date.parse(mail.openAt) > Date.now()) {
       return Response.json({ letter: { isLocked: true, openAt: mail.openAt } }, { headers: privateMail });
+    }
+    if (markRead && mail.readAt === null) {
+      await db.update(mailItems).set({ readAt: new Date().toISOString() })
+        .where(and(addressedMail, isNull(mailItems.readAt)));
     }
     return Response.json({ letter: {
       isLocked: false,
@@ -60,7 +73,7 @@ export async function POST(request: Request) {
     const [recipient] = await db
       .select()
       .from(profiles)
-      .where(eq(profiles.roomSlug, payload.roomSlug))
+      .where(and(eq(profiles.roomSlug, payload.roomSlug), isNull(profiles.archivedAt)))
       .limit(1);
     if (!recipient) return Response.json({ error: "방을 찾지 못했어요." }, { status: 404 });
 
@@ -84,7 +97,7 @@ export async function POST(request: Request) {
       })
       .returning();
     const { id, ornamentKind, x, y, rotation, openAt } = mail;
-    return Response.json({ mail: { id, ornamentKind, x, y, rotation, openAt, isLocked: Boolean(openAt && Date.parse(openAt) > Date.now()) } },
+    return Response.json({ mail: { id, ornamentKind, x, y, rotation, openAt, isLocked: Boolean(openAt && Date.parse(openAt) > Date.now()), isUnread: recipient.userId === user.userId } },
       { status: 201, headers: privateMail });
   } catch (error) {
     if (error instanceof z.ZodError) {

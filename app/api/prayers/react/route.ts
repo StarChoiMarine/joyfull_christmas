@@ -1,45 +1,45 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { getChatGPTUser } from "../../../chatgpt-auth";
 import { getDb } from "../../../../db";
-import { prayerReactions, prayerTopics } from "../../../../db/schema";
+import { prayerReactions, prayerTopics, profiles, roomPrayerReactions } from "../../../../db/schema";
 import {
   ensureProfile,
+  findActiveRoomOwner,
   publicError,
   seoulDayEndIso,
   seoulDayKey,
 } from "../../../../lib/mvp";
 
-const reactionSchema = z.object({ prayerId: z.string().uuid() });
+const reactionSchema = z.union([
+  z.object({ prayerId: z.string().uuid() }),
+  z.object({ roomSlug: z.string().min(4).max(80) }),
+]);
 
 export async function POST(request: Request) {
   try {
     const user = await getChatGPTUser();
-    if (!user) return Response.json({ error: "로그인이 필요해요." }, { status: 401 });
+    if (!user || user.mustChangePassword) return Response.json({ error: "로그인이 필요해요." }, { status: 401 });
     const payload = reactionSchema.parse(await request.json());
     const db = getDb();
     const profile = await ensureProfile(user);
-    const [topic] = await db
-      .select()
-      .from(prayerTopics)
-      .where(eq(prayerTopics.id, payload.prayerId))
-      .limit(1);
-    if (!topic || topic.status !== "active") {
-      return Response.json({ error: "지금은 기도할 수 없는 제목이에요." }, { status: 404 });
+    const owner = "prayerId" in payload
+      ? (await db.select({ userId: prayerTopics.ownerId }).from(prayerTopics)
+          .innerJoin(profiles, eq(prayerTopics.ownerId, profiles.userId))
+          .where(and(eq(prayerTopics.id, payload.prayerId), eq(prayerTopics.status, "active"), isNull(profiles.archivedAt)))
+          .limit(1))[0]
+      : await findActiveRoomOwner(payload.roomSlug);
+    if (!owner) return Response.json({ error: "지금은 이곳에 기도를 남길 수 없어요." }, { status: 404 });
+    if (owner.userId === profile.userId) {
+      return Response.json({ error: "다른 팀원의 방에서 기도를 남길 수 있어요." }, { status: 403 });
     }
-
     const dayKey = seoulDayKey();
-    const reactedAt = new Date().toISOString();
-    await db
-      .insert(prayerReactions)
-      .values({
-        id: crypto.randomUUID(),
-        topicId: topic.id,
-        reactorId: profile.userId,
-        dayKey,
-        reactedAt,
-      })
-      .onConflictDoNothing();
+    const reaction = { id: crypto.randomUUID(), reactorId: profile.userId, dayKey, reactedAt: new Date().toISOString() };
+    if ("prayerId" in payload) {
+      await db.insert(prayerReactions).values({ ...reaction, topicId: payload.prayerId }).onConflictDoNothing();
+    } else {
+      await db.insert(roomPrayerReactions).values({ ...reaction, ownerId: owner.userId }).onConflictDoNothing();
+    }
 
     return Response.json({
       reactedToday: true,

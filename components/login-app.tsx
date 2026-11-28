@@ -2,6 +2,7 @@
 
 import { LoaderCircle, LockKeyhole, TreePine } from "lucide-react";
 import { FormEvent, useState } from "react";
+import PasswordField from "./password-field";
 
 export default function LoginApp({ returnTo }: { returnTo: string }) {
   const [loginId, setLoginId] = useState("");
@@ -35,16 +36,14 @@ export default function LoginApp({ returnTo }: { returnTo: string }) {
     <main className="auth-page">
       <section className="auth-card">
         <div className="auth-emblem"><TreePine size={34} /></div>
-        <span className="eyebrow">JOYFUL SOUND</span>
-        <h1>기쁜나무에 들어가기</h1>
-        <p>관리자에게 받은 아이디와 임시 비밀번호를 입력해 주세요.</p>
+        <h1>기쁜트리 로그인</h1>
+        <p>발급받은 아이디와 비밀번호를 입력해 주세요. 처음 로그인하면 내 비밀번호를 설정할 수 있어요.</p>
         <form onSubmit={submit} className="auth-form">
-          <label>아이디<input autoComplete="username" value={loginId} onChange={(event) => setLoginId(event.target.value)} placeholder="member01" required /></label>
-          <label>비밀번호<input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="임시 비밀번호" required /></label>
+          <label>아이디<input autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={40} value={loginId} onChange={(event) => setLoginId(event.target.value)} required /></label>
+          <PasswordField label="비밀번호" autoComplete="current-password" maxLength={200} value={password} onChange={(event) => setPassword(event.target.value)} required />
           {error && <div className="auth-error" role="alert">{error}</div>}
           <button className="primary-button auth-submit" type="submit" disabled={busy}>{busy ? <LoaderCircle className="spin" size={18} /> : <LockKeyhole size={18} />}로그인</button>
         </form>
-        <a className="auth-admin-link" href={`/signin-with-chatgpt?return_to=${encodeURIComponent(returnTo)}`}>관리자 로그인</a>
       </section>
     </main>
   );

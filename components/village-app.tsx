@@ -1,19 +1,10 @@
 "use client";
 
-import { BookOpen, LoaderCircle, Mail, ShieldCheck, Sparkles, TreePine, X } from "lucide-react";
+import { BookOpen, Home, LoaderCircle, ShieldCheck, Sparkles, TreePine, X } from "lucide-react";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
+import type { DailyQt } from "../lib/mvp";
 import VillageView, { type VillageActivity } from "./village-view";
 import AccountActions from "./account-actions";
-
-type DailyQt = {
-  id: string;
-  dayKey: string;
-  authorName: string;
-  verseReference: string;
-  summary: string;
-  likeCount: number;
-  likedByMe: boolean;
-};
 
 type VillageData = {
   viewer: { displayName: string; roomSlug: string; isAdmin: boolean };
@@ -24,7 +15,7 @@ type VillageData = {
     prayedToday: boolean;
     prayerCount: number;
   }>;
-  dailyQt: DailyQt | null;
+  dailyQts: DailyQt[];
   activity: VillageActivity[];
 };
 
@@ -33,7 +24,8 @@ export default function VillageApp({ isTeamAccount = false }: { isTeamAccount?: 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [modal, setModal] = useState<"qtForm" | "qtDetail" | null>(null);
+  const [modal, setModal] = useState<{ kind: "write" } | { kind: "read"; id: string } | null>(null);
+  const selectedQt = modal?.kind === "read" ? data?.dailyQts.find((qt) => qt.id === modal.id) : undefined;
   const [qtReference, setQtReference] = useState("");
   const [qtSummary, setQtSummary] = useState("");
   const [toast, setToast] = useState<string | null>(null);
@@ -63,8 +55,6 @@ export default function VillageApp({ isTeamAccount = false }: { isTeamAccount?: 
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  const openQt = () => setModal(data?.dailyQt ? "qtDetail" : "qtForm");
-
   const refreshActivity = async () => {
     try {
       const response = await fetch("/api/village", { cache: "no-store" });
@@ -85,42 +75,39 @@ export default function VillageApp({ isTeamAccount = false }: { isTeamAccount?: 
         body: JSON.stringify({ verseReference: qtReference, summary: qtSummary }),
       });
       const payload = (await response.json()) as { dailyQt?: DailyQt; error?: string };
-      if (!response.ok || !payload.dailyQt) {
-        throw new Error(payload.error || "오늘의 QT를 나누지 못했어요.");
-      }
-      setData((current) => current ? { ...current, dailyQt: payload.dailyQt! } : current);
+      const qt = payload.dailyQt;
+      if (!response.ok || !qt) throw new Error(payload.error || "큐티를 올리지 못했어요.");
+      setData((current) => current ? { ...current, dailyQts: [qt, ...current.dailyQts] } : current);
       setQtReference("");
       setQtSummary("");
-      setModal("qtDetail");
+      setModal({ kind: "read", id: qt.id });
       setToast("오늘의 묵상이 마을에 도착했어요.");
       void refreshActivity();
     } catch (qtError) {
-      setToast(qtError instanceof Error ? qtError.message : "오늘의 QT를 나누지 못했어요.");
+      setToast(qtError instanceof Error ? qtError.message : "큐티를 올리지 못했어요.");
     } finally {
       setBusy(false);
     }
   };
 
-  const likeQt = async () => {
-    if (!data?.dailyQt || data.dailyQt.likedByMe || busy) return;
+  const likeQt = async (qt: DailyQt) => {
+    if (qt.likedByMe || busy) return;
     setBusy(true);
     try {
       const response = await fetch("/api/qt/like", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ qtId: data.dailyQt.id }),
+        body: JSON.stringify({ qtId: qt.id }),
       });
       const payload = (await response.json()) as { likeCount?: number; likedByMe?: boolean; error?: string };
       if (!response.ok || !payload.likedByMe) {
         throw new Error(payload.error || "아멘을 전하지 못했어요.");
       }
-      setData((current) => current?.dailyQt ? {
+      setData((current) => current ? {
         ...current,
-        dailyQt: {
-          ...current.dailyQt,
-          likeCount: payload.likeCount ?? current.dailyQt.likeCount + 1,
-          likedByMe: true,
-        },
+        dailyQts: current.dailyQts.map((item) => item.id === qt.id
+          ? { ...item, likeCount: payload.likeCount ?? item.likeCount + 1, likedByMe: true }
+          : item),
       } : current);
       setToast("오늘의 묵상에 아멘으로 마음을 보탰어요.");
       void refreshActivity();
@@ -155,9 +142,9 @@ export default function VillageApp({ isTeamAccount = false }: { isTeamAccount?: 
   return (
     <div className="village-shell">
       <header className="topbar village-topbar">
-        <a href="/" className="brand" aria-label="기쁜나무 마을 홈">
+        <a href="/" className="brand" aria-label="기쁜트리 마을 홈">
           <span className="brand-mark"><TreePine size={20} /></span>
-          <span><strong>기쁜나무</strong></span>
+          <span><strong>기쁜트리</strong></span>
         </a>
         <div className="room-heading"><Sparkles size={15} /><span>기쁜소리 마을</span></div>
         <div className="topbar-actions">
@@ -172,39 +159,38 @@ export default function VillageApp({ isTeamAccount = false }: { isTeamAccount?: 
       <VillageView
         viewer={data.viewer}
         members={data.members}
-        dailyQt={data.dailyQt}
+        dailyQts={data.dailyQts}
         activity={data.activity}
         busy={busy}
         onEnterRoom={(roomSlug) => { window.location.href = `/?room=${encodeURIComponent(roomSlug)}`; }}
-        onOpenQt={openQt}
-        onLikeQt={() => void likeQt()}
+        onWriteQt={() => setModal({ kind: "write" })}
+        onOpenQt={(id) => setModal({ kind: "read", id })}
+        onLikeQt={(qt) => void likeQt(qt)}
       />
 
       {modal && (
         <div className="modal-backdrop" role="presentation" onMouseDown={() => setModal(null)}>
           <section className="modal-card village-modal" role="dialog" aria-modal="true" aria-labelledby="village-modal-title" onMouseDown={(event) => event.stopPropagation()}>
             <button type="button" className="modal-close" onClick={() => setModal(null)} aria-label="닫기"><X size={19} /></button>
-            {modal === "qtDetail" && data.dailyQt ? (
+            {selectedQt ? (
               <div className="verse-modal qt-detail-modal">
                 <span className="modal-symbol"><BookOpen size={24} /></span>
-                <p className="eyebrow">오늘의 공동 QT · {data.dailyQt.authorName}</p>
-                <h2 id="village-modal-title">{data.dailyQt.verseReference}</h2>
-                <div className="verse-paper"><p>{data.dailyQt.summary}</p></div>
-                <button type="button" className={`primary-button full qt-amen-button ${data.dailyQt.likedByMe ? "is-liked" : ""}`} disabled={data.dailyQt.likedByMe || busy} onClick={() => void likeQt()}>
+                <p className="eyebrow">{selectedQt.authorName}님의 큐티나눔</p>
+                <h2 id="village-modal-title">{selectedQt.verseReference}</h2>
+                <div className="verse-paper"><p>{selectedQt.summary}</p></div>
+                <button type="button" className={`primary-button full qt-amen-button ${selectedQt.likedByMe ? "is-liked" : ""}`} disabled={selectedQt.likedByMe || busy} onClick={() => void likeQt(selectedQt)}>
                   {busy ? <LoaderCircle className="spin" size={18} /> : <Sparkles size={18} />}
-                  {data.dailyQt.likedByMe ? "아멘으로 함께했어요" : `아멘 · ${data.dailyQt.likeCount}`}
+                  {selectedQt.likedByMe ? `아멘으로 함께했어요 · ${selectedQt.likeCount}` : `아멘 · ${selectedQt.likeCount}`}
                 </button>
               </div>
             ) : (
               <form className="form-modal" onSubmit={(event) => void submitQt(event)}>
                 <span className="modal-symbol"><BookOpen size={24} /></span>
-                <p className="eyebrow">오늘의 공동 QT</p>
-                <h2 id="village-modal-title">오늘 받은 말씀을 마을에 나눠주세요</h2>
-                <p className="form-help">오늘은 한 사람의 QT가 공동체 모두에게 도착해요.</p>
+                <h2 id="village-modal-title">큐티나눔 올리기</h2>
                 <label><span>말씀 구절</span><input value={qtReference} onChange={(event) => setQtReference(event.target.value)} maxLength={80} placeholder="예: 요한복음 15:12" autoFocus required /></label>
-                <label><span>QT 요약</span><textarea value={qtSummary} onChange={(event) => setQtSummary(event.target.value)} maxLength={800} rows={7} placeholder="오늘 말씀을 통해 받은 마음을 적어주세요." required /><small>{qtSummary.length}/800</small></label>
+                <label><span>묵상 나눔</span><textarea value={qtSummary} onChange={(event) => setQtSummary(event.target.value)} maxLength={800} rows={7} required /><small>{qtSummary.length}/800</small></label>
                 <button type="submit" className="primary-button full" disabled={busy || qtReference.trim().length < 2 || qtSummary.trim().length < 4}>
-                  {busy ? <LoaderCircle className="spin" size={18} /> : <BookOpen size={18} />} 마을에 QT 올리기
+                  {busy ? <LoaderCircle className="spin" size={18} /> : <BookOpen size={18} />} 큐티 올리기
                 </button>
               </form>
             )}
@@ -214,7 +200,7 @@ export default function VillageApp({ isTeamAccount = false }: { isTeamAccount?: 
 
       <nav className="village-mobile-nav" aria-label="마을 빠른 메뉴">
         <a href="/" className="active"><TreePine size={19} /><span>마을</span></a>
-        <a href={`/?room=${encodeURIComponent(data.viewer.roomSlug)}`}><Mail size={19} /><span>내 우체통</span></a>
+        <a href={`/?room=${encodeURIComponent(data.viewer.roomSlug)}`}><Home size={19} aria-hidden="true" /><span>내 방</span></a>
       </nav>
 
       {toast && <div className="toast" role="status">{toast}</div>}

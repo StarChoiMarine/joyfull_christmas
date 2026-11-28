@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, count, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import { getChatGPTUser } from "../../chatgpt-auth";
 import { getDb } from "../../../db";
 import {
@@ -8,10 +8,12 @@ import {
   prayerTopics,
   profiles,
   roomCustomizations,
+  roomPrayerReactions,
 } from "../../../db/schema";
 import {
   ensureProfile,
-  getTodayCommunityQt,
+  findActiveRoomOwner,
+  getCommunityQts,
   publicError,
   seoulDayEndIso,
   seoulDayKey,
@@ -26,10 +28,7 @@ export async function GET(request: Request) {
     const db = getDb();
     const currentProfile = await ensureProfile(user);
     const requestedRoom = new URL(request.url).searchParams.get("room")?.trim();
-    const [roomOwner] = requestedRoom
-      ? await db.select({ userId: profiles.userId, displayName: profiles.displayName, roomSlug: profiles.roomSlug })
-        .from(profiles).where(eq(profiles.roomSlug, requestedRoom)).limit(1)
-      : [currentProfile];
+    const roomOwner = requestedRoom ? await findActiveRoomOwner(requestedRoom) : currentProfile;
 
     if (!roomOwner) {
       return Response.json({ error: "아직 열리지 않은 방이에요." }, { status: 404 });
@@ -37,7 +36,7 @@ export async function GET(request: Request) {
 
     const isOwner = roomOwner.userId === currentProfile.userId;
     const dayKey = seoulDayKey();
-    const [[customization], topics, todayRoomReaction, ownerMail, treeMailRows, dailyQt, completedTopics, [myGinito]] = await Promise.all([
+    const [[customization], topics, todayRoomReaction, [generalPrayer], ownerMail, treeMailRows, roomQts, completedTopics, [myGinito]] = await Promise.all([
       db
         .select({ items: roomCustomizations.items })
         .from(roomCustomizations)
@@ -49,8 +48,7 @@ export async function GET(request: Request) {
         .where(
           and(eq(prayerTopics.ownerId, roomOwner.userId), eq(prayerTopics.status, "active")),
         )
-        .orderBy(desc(prayerTopics.createdAt))
-        .limit(6),
+        .orderBy(desc(prayerTopics.createdAt)),
       db
         .select({ id: prayerReactions.id })
         .from(prayerReactions)
@@ -59,9 +57,14 @@ export async function GET(request: Request) {
           and(
             eq(prayerTopics.ownerId, roomOwner.userId),
             eq(prayerReactions.dayKey, dayKey),
+            ne(prayerReactions.reactorId, prayerTopics.ownerId),
           ),
         )
         .limit(1),
+      db.select({
+        total: count(),
+        byViewer: sql<number>`coalesce(max(case when ${roomPrayerReactions.reactorId} = ${currentProfile.userId} then 1 else 0 end), 0)`.mapWith(Boolean),
+      }).from(roomPrayerReactions).where(and(eq(roomPrayerReactions.ownerId, roomOwner.userId), eq(roomPrayerReactions.dayKey, dayKey))),
       isOwner
         ? db
             .select({
@@ -84,40 +87,42 @@ export async function GET(request: Request) {
           y: mailItems.y,
           rotation: mailItems.rotation,
           openAt: mailItems.openAt,
+          readAt: mailItems.readAt,
         })
         .from(mailItems)
         .where(eq(mailItems.recipientId, roomOwner.userId))
         .orderBy(desc(mailItems.createdAt))
         .limit(40),
-      getTodayCommunityQt(currentProfile.userId, dayKey),
+      isOwner ? getCommunityQts(currentProfile.userId, { authorId: currentProfile.userId }) : Promise.resolve([]),
       isOwner
         ? db.select().from(prayerTopics)
           .where(and(eq(prayerTopics.ownerId, roomOwner.userId), eq(prayerTopics.status, "completed")))
           .orderBy(desc(prayerTopics.createdAt))
           .limit(30)
         : Promise.resolve([]),
-      db.select({ displayName: profiles.displayName, roomSlug: profiles.roomSlug })
+      isOwner ? db.select({ displayName: profiles.displayName, roomSlug: profiles.roomSlug })
         .from(ginitoMatches)
         .innerJoin(profiles, eq(ginitoMatches.receiverId, profiles.userId))
-        .where(eq(ginitoMatches.giverId, currentProfile.userId))
-        .limit(1),
+        .where(and(eq(ginitoMatches.giverId, currentProfile.userId), isNull(profiles.archivedAt)))
+        .limit(1) : Promise.resolve([]),
     ]);
 
-    const topicIds = topics.map((topic) => topic.id);
-    const todayReactions = topicIds.length
+    const todayReactions = topics.length
       ? await db
           .select({ topicId: prayerReactions.topicId })
           .from(prayerReactions)
+          .innerJoin(prayerTopics, eq(prayerReactions.topicId, prayerTopics.id))
           .where(
             and(
-              inArray(prayerReactions.topicId, topicIds),
+              eq(prayerTopics.ownerId, roomOwner.userId),
+              eq(prayerTopics.status, "active"),
               eq(prayerReactions.reactorId, currentProfile.userId),
               eq(prayerReactions.dayKey, dayKey),
             ),
           )
       : [];
     const reacted = new Set(todayReactions.map((item) => item.topicId));
-    const prayedToday = todayRoomReaction.length > 0;
+    const prayedToday = todayRoomReaction.length > 0 || (generalPrayer?.total ?? 0) > 0;
     const glowUntil = prayedToday ? seoulDayEndIso(dayKey) : null;
 
     return Response.json({
@@ -156,11 +161,13 @@ export async function GET(request: Request) {
           rotation: item.rotation,
           openAt: item.openAt,
           isLocked: locked,
+          isUnread: isOwner && item.readAt === null,
         };
       }),
       prayedToday,
+      roomPrayedByMe: generalPrayer?.byViewer ?? false,
       glowUntil,
-      dailyQt,
+      roomQts,
     }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     return Response.json({ error: publicError(error) }, { status: 500 });

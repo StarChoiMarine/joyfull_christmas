@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { getChatGPTUser } from "../../chatgpt-auth";
 import { getDb } from "../../../db";
@@ -19,10 +19,12 @@ export async function GET(request: Request) {
     const db = getDb();
     if (editing && !(await ensureProfile(user)).isAdmin) return Response.json({ error: "관리자만 등록할 수 있어요." }, { status: 403 });
     const [rotation] = await db.select().from(weeklyRotations).where(eq(weeklyRotations.week, week)).limit(1);
-    const assignments = rotation?.assignments ?? {};
-    const members = await db.select({ id: profiles.userId, name: profiles.displayName }).from(profiles).orderBy(asc(profiles.displayName));
-    if (editing) return Response.json({ week, assignments, members });
+    const members = await db.select({ id: profiles.userId, name: profiles.displayName })
+      .from(profiles).where(isNull(profiles.archivedAt)).orderBy(asc(profiles.displayName));
     const names = new Map(members.map((member) => [member.id, member.name]));
+    const assignments = Object.fromEntries(Object.entries(rotation?.assignments ?? {})
+      .filter(([role, id]) => roleIds.has(role) && names.has(id)));
+    if (editing) return Response.json({ week, assignments, members });
     const roster = Object.fromEntries(Object.entries(assignments).flatMap(([role, id]) => {
       const name = names.get(id);
       return name && roleIds.has(role) ? [[role, name]] : [];
@@ -44,7 +46,7 @@ export async function PUT(request: Request) {
     if (input.data.week !== week) return Response.json({ error: "주차가 바뀌었어요. 화면을 새로고침해 주세요." }, { status: 409 });
     const { assignments } = input.data;
     const db = getDb();
-    const members = await db.select({ id: profiles.userId }).from(profiles);
+    const members = await db.select({ id: profiles.userId }).from(profiles).where(isNull(profiles.archivedAt));
     const memberIds = new Set(members.map(({ id }) => id));
     if (!Object.entries(assignments).every(([role, id]) => roleIds.has(role) && memberIds.has(id))) {
       return Response.json({ error: "역할과 팀원을 확인해 주세요." }, { status: 400 });

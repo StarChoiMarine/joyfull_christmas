@@ -1,17 +1,22 @@
 "use client";
 
 import {
+  ArrowRight,
   BookOpen,
+  ChevronLeft,
+  ChevronRight,
   Crown,
   Heart,
   Home,
   Music2,
+  Plus,
   Snowflake,
   Sparkles,
   TreePine,
   Users,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { DailyQt } from "../lib/mvp";
 import { WeeklyRotationDialog } from "./weekly-rotation";
 
 type Viewer = {
@@ -27,46 +32,63 @@ type VillageMember = {
   prayerCount: number;
 };
 
-type DailyQt = {
-  id: string;
-  dayKey: string;
-  authorName: string;
-  verseReference: string;
-  summary: string;
-  likeCount: number;
-  likedByMe: boolean;
-};
-
 export type VillageActivity = { displayName: string; roomSlug: string; actions: number };
 
 export type VillageViewProps = {
   viewer: Viewer;
   members: VillageMember[];
-  dailyQt: DailyQt | null;
+  dailyQts: DailyQt[];
   activity: VillageActivity[];
   busy: boolean;
   onEnterRoom: (roomSlug: string) => void;
-  onOpenQt: () => void;
-  onLikeQt: () => void;
+  onWriteQt: () => void;
+  onOpenQt: (id: string) => void;
+  onLikeQt: (qt: DailyQt) => void;
 };
-
-function formatDayKey(dayKey: string) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dayKey);
-  if (!match) return dayKey;
-  return `${Number(match[2])}월 ${Number(match[3])}일`;
-}
 
 export default function VillageView({
   viewer,
   members,
-  dailyQt,
+  dailyQts,
   activity,
   busy,
   onEnterRoom,
+  onWriteQt,
   onOpenQt,
   onLikeQt,
 }: VillageViewProps) {
   const [showRotation, setShowRotation] = useState(false);
+  const [qtScroll, setQtScroll] = useState({ previous: false, next: false });
+  const qtTrackRef = useRef<HTMLUListElement>(null);
+
+  useEffect(() => {
+    if (window.location.hash === "#qt-shares") {
+      document.getElementById("qt-shares")?.scrollIntoView();
+    }
+  }, []);
+
+  useEffect(() => {
+    const track = qtTrackRef.current;
+    if (!track) return;
+    const update = () => {
+      const previous = track.scrollLeft > 2;
+      const next = track.scrollLeft + track.clientWidth < track.scrollWidth - 2;
+      setQtScroll((current) => current.previous === previous && current.next === next ? current : { previous, next });
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(track);
+    track.addEventListener("scroll", update, { passive: true });
+    return () => {
+      observer.disconnect();
+      track.removeEventListener("scroll", update);
+    };
+  }, [dailyQts.length]);
+
+  function scrollQt(direction: number) {
+    const track = qtTrackRef.current;
+    if (track) track.scrollBy({ left: track.clientWidth * 0.8 * direction });
+  }
+
   const viewerIndex = members.findIndex(
     (member) => member.isMe || member.roomSlug === viewer.roomSlug,
   );
@@ -112,6 +134,9 @@ export default function VillageView({
               <span>이웃 <strong>{villageMembers.length}</strong>명</span>
             </div>
             <button type="button" className="village-rotation-button" onClick={() => setShowRotation(true)}><Music2 size={17} aria-hidden="true" /> 이번 주 로테</button>
+            <a className="primary-button village-room-link" href={`/?room=${encodeURIComponent(viewer.roomSlug)}`}>
+              내 방으로 가기 <ArrowRight size={17} aria-hidden="true" />
+            </a>
           </div>
         </header>
         <section className="village-activity" aria-labelledby="village-activity-title">
@@ -134,66 +159,50 @@ export default function VillageView({
         </section>
         {showRotation && <WeeklyRotationDialog onClose={() => setShowRotation(false)} />}
 
-        <section className="village-qt-section" aria-labelledby="daily-qt-title">
-          <div className="village-section-heading">
-            <h2 id="daily-qt-title">오늘의 공동 QT</h2>
-            <BookOpen size={22} aria-hidden="true" />
+        <section id="qt-shares" className="village-qt-section" aria-labelledby="daily-qt-title">
+          <div className="village-section-heading village-qt-heading">
+            <h2 id="daily-qt-title">오늘의 큐티나눔</h2>
+            <button type="button" className="secondary-button village-qt-write" onClick={onWriteQt} disabled={busy}>
+              <Plus size={17} aria-hidden="true" /> 큐티 올리기
+            </button>
           </div>
 
-          {dailyQt ? (
-            <article className="village-qt-card">
-              <button
-                type="button"
-                className="village-qt-open"
-                onClick={onOpenQt}
-                disabled={busy}
-                aria-label={`${dailyQt.authorName}님의 오늘의 공동 QT 열기`}
-              >
-                <span className="village-qt-meta">
-                  <time dateTime={dailyQt.dayKey}>
-                    {formatDayKey(dailyQt.dayKey)}
-                  </time>
-                  <span>{dailyQt.authorName}님의 나눔</span>
-                </span>
-                <strong>{dailyQt.verseReference}</strong>
-                <span className="village-qt-summary">{dailyQt.summary}</span>
-                <span className="village-qt-more" aria-hidden="true">함께 묵상하기</span>
-              </button>
-
-              <button
-                type="button"
-                className={`village-qt-like${dailyQt.likedByMe ? " is-liked" : ""}`}
-                onClick={onLikeQt}
-                disabled={busy || dailyQt.likedByMe}
-                aria-pressed={dailyQt.likedByMe}
-                aria-label={
-                  dailyQt.likedByMe
-                    ? `이미 아멘으로 공감함, 현재 ${dailyQt.likeCount}개`
-                    : `아멘으로 공감하기, 현재 ${dailyQt.likeCount}개`
-                }
-              >
-                <Heart
-                  size={18}
-                  fill={dailyQt.likedByMe ? "currentColor" : "none"}
-                  aria-hidden="true"
-                />
-                <span>아멘</span>
-                <strong>{dailyQt.likeCount}</strong>
-              </button>
-            </article>
+          {dailyQts.length ? (
+            <>
+              <ul ref={qtTrackRef} className="village-qt-track" aria-label="오늘 올라온 큐티나눔">
+                {dailyQts.map((qt) => (
+                  <li className="village-qt-card" key={qt.id}>
+                    <button type="button" className="village-qt-open" onClick={() => onOpenQt(qt.id)}>
+                      <span className="village-qt-profile">
+                        <span className="village-qt-monogram" aria-hidden="true">{Array.from(qt.authorName)[0]}</span>
+                        <span>{qt.authorName}</span>
+                      </span>
+                      <strong>{qt.verseReference}</strong>
+                      <span className="village-qt-summary">{qt.summary}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="village-qt-like"
+                      onClick={() => onLikeQt(qt)}
+                      disabled={busy || qt.likedByMe}
+                      aria-pressed={qt.likedByMe}
+                      aria-label={`${qt.authorName}님의 큐티에 아멘, 현재 ${qt.likeCount}개`}
+                    >
+                      <Heart size={15} fill={qt.likedByMe ? "currentColor" : "none"} aria-hidden="true" />
+                      <span>아멘 · {qt.likeCount}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {(qtScroll.previous || qtScroll.next) && (
+                <div className="village-qt-controls">
+                  <button type="button" aria-label="이전 큐티 카드" disabled={!qtScroll.previous} onClick={() => scrollQt(-1)}><ChevronLeft size={20} /></button>
+                  <button type="button" aria-label="다음 큐티 카드" disabled={!qtScroll.next} onClick={() => scrollQt(1)}><ChevronRight size={20} /></button>
+                </div>
+              )}
+            </>
           ) : (
-            <div className="village-qt-card village-qt-empty">
-              <div className="village-qt-empty-icon" aria-hidden="true">
-                <BookOpen size={24} />
-              </div>
-              <div>
-                <strong>오늘의 첫 묵상을 기다리고 있어요</strong>
-                <p>같은 말씀을 읽고 한 줄의 마음을 나눠보세요.</p>
-              </div>
-              <button type="button" onClick={onOpenQt} disabled={busy}>
-                오늘 QT 나누기
-              </button>
-            </div>
+            <p className="village-qt-empty"><BookOpen size={22} aria-hidden="true" /> 오늘 올라온 큐티가 없어요.</p>
           )}
         </section>
 
@@ -205,43 +214,26 @@ export default function VillageView({
           <ul className="village-house-grid">
             {villageMembers.map((member) => {
               const ownerLabel = member.isMe ? "내 집" : `${member.displayName}님의 집`;
-              const statusLabel = member.isMe
-                ? "나의 트리 돌보기"
-                : member.prayedToday
-                  ? "오늘 기도했어요"
-                  : "기도하러 가기";
+              const actionLabel = member.isMe ? "내 방 열기" : "방 놀러가기";
 
               return (
-                <li
-                  key={member.roomSlug}
-                  className={`village-house-item${member.isMe ? " is-mine" : ""}`}
-                >
+                <li className="village-house-item" key={member.roomSlug}>
                   <button
                     type="button"
                     className={`village-house-button${member.isMe ? " is-mine" : ""}${member.prayedToday ? " is-prayed" : ""}`}
                     onClick={() => onEnterRoom(member.roomSlug)}
                     disabled={busy}
-                    aria-label={`${ownerLabel} 열기, 기도의 빛 ${member.prayerCount}개${member.prayedToday ? ", 오늘 기도함" : ""}`}
+                    aria-label={`${ownerLabel}, 기도제목 ${member.prayerCount}개, ${actionLabel}`}
                   >
-                    {member.isMe && <span className="village-my-home-badge">내 집</span>}
-
-                    <span className="village-house-scene" aria-hidden="true">
-                      <span className="village-house-snow" />
-                      <Home className="village-house-icon" />
-                      <TreePine className="village-house-tree" />
-                      {member.prayedToday && (
-                        <Sparkles className="village-house-glow" />
-                      )}
-                    </span>
-
-                    <span className="village-house-copy">
-                      <strong>{member.displayName}</strong>
-                      <span className="village-house-prayers">
-                        <Sparkles size={13} aria-hidden="true" />
-                        기도의 빛 {member.prayerCount}개
+                    <span className="village-house-name">
+                      <span className="village-house-icon" aria-hidden="true">
+                        <Home size={16} />
+                        {member.prayedToday && <Sparkles className="village-house-glow" size={12} />}
                       </span>
-                      <span className="village-house-action">{statusLabel}</span>
+                      <strong>{member.displayName}</strong>
                     </span>
+                    <span className="village-house-prayers">기도제목 {member.prayerCount}개</span>
+                    <span className="village-house-action">{actionLabel}</span>
                   </button>
                 </li>
               );

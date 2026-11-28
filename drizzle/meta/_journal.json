@@ -57,6 +57,34 @@
       "when": 1795616473466,
       "tag": "0007_aberrant_stark_industries",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1795881347624,
+      "tag": "0008_polite_stryfe",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1795881669015,
+      "tag": "0009_concerned_cardiac",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1795883086046,
+      "tag": "0010_normal_krista_starr",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1795883952768,
+      "tag": "0011_typical_guardsmen",
+      "breakpoints": true
     }
   ]
 }

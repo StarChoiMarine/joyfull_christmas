@@ -22,6 +22,7 @@ export const profiles = sqliteTable(
     failedLoginCount: integer("failed_login_count").notNull().default(0),
     lockedUntil: text("locked_until"),
     isAdmin: integer("is_admin", { mode: "boolean" }).notNull().default(false),
+    archivedAt: text("archived_at"),
     createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
   },
   (table) => [
@@ -41,6 +42,18 @@ export const accountSessions = sqliteTable(
     createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
   },
   (table) => [index("account_sessions_user_expires_idx").on(table.userId, table.expiresAt)],
+);
+
+export const notifications = sqliteTable(
+  "notifications",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    recipientId: text("recipient_id").notNull().references(() => profiles.userId, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["mail", "prayer"] }).notNull(),
+    createdAt: text("created_at").notNull(),
+    readAt: text("read_at"),
+  },
+  (table) => [index("notifications_recipient_id_idx").on(table.recipientId, table.id)],
 );
 
 export const ginitoMatches = sqliteTable(
@@ -83,7 +96,10 @@ export const communityQts = sqliteTable(
     summary: text("summary").notNull(),
     createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
   },
-  (table) => [uniqueIndex("community_qts_day_key_unique").on(table.dayKey)],
+  (table) => [
+    index("community_qts_day_created_idx").on(table.dayKey, table.createdAt),
+    index("community_qts_author_created_idx").on(table.authorId, table.createdAt),
+  ],
 );
 
 export const qtLikes = sqliteTable(
@@ -158,6 +174,20 @@ export const prayerReactions = sqliteTable(
       table.dayKey,
     ),
     index("prayer_reactions_topic_time_idx").on(table.topicId, table.reactedAt),
+  ],
+);
+
+export const roomPrayerReactions = sqliteTable(
+  "room_prayer_reactions",
+  {
+    id: text("id").primaryKey(),
+    ownerId: text("owner_id").notNull().references(() => profiles.userId, { onDelete: "cascade" }),
+    reactorId: text("reactor_id").notNull().references(() => profiles.userId, { onDelete: "cascade" }),
+    dayKey: text("day_key").notNull(),
+    reactedAt: text("reacted_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("room_prayer_daily_unique").on(table.dayKey, table.ownerId, table.reactorId),
   ],
 );
 

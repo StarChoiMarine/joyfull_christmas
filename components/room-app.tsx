@@ -3,6 +3,7 @@
 import {
   BookOpen,
   Check,
+  ChevronRight,
   Expand,
   Heart,
   Home,
@@ -31,6 +32,7 @@ import { PrayerStar, TreeArt } from "./room-tree-art";
 import RoomWindow from "./room-window";
 import VerseCardPicker from "./verse-card-picker";
 import { projectTreePoint, treePlacement } from "../lib/tree-surface";
+import type { DailyQt } from "../lib/mvp";
 import {
   defaultLetterOrnament, letterOrnamentFor, letterOrnamentKinds, letterOrnamentNames,
   moveRoomProp, roomItemKinds, roomItemLimit, roomItemNames, roomPropBounds, startingRoomProp,
@@ -60,6 +62,7 @@ type TreeMailItem = {
   rotation: number;
   openAt: string | null;
   isLocked: boolean;
+  isUnread: boolean;
 };
 
 type TreeLetter = { isLocked: true; openAt: string } | {
@@ -68,16 +71,6 @@ type TreeLetter = { isLocked: true; openAt: string } | {
   body: string;
   verseReference: string | null;
   createdAt: string;
-};
-
-type DailyQt = {
-  id: string;
-  dayKey: string;
-  authorName: string;
-  verseReference: string;
-  summary: string;
-  likeCount: number;
-  likedByMe: boolean;
 };
 
 type RoomData = {
@@ -90,8 +83,9 @@ type RoomData = {
   mail: MailItem[];
   treeMail: TreeMailItem[];
   prayedToday: boolean;
+  roomPrayedByMe: boolean;
   glowUntil: string | null;
-  dailyQt: DailyQt | null;
+  roomQts: DailyQt[];
 };
 
 type ModalName = "qt" | "prayerList" | "prayerAdd" | "mail" | "inbox" | "treeLetter" | "ginito" | null;
@@ -100,15 +94,24 @@ function clampPropScale(scale: number) {
   return Math.min(roomPropBounds.scaleMax, Math.max(roomPropBounds.scaleMin, Math.round(scale * 100) / 100));
 }
 
-export default function RoomApp({ initialRoom, isTeamAccount = false }: { initialRoom?: string; isTeamAccount?: boolean }) {
+export default function RoomApp({
+  initialRoom,
+  initialPanel = null,
+  isTeamAccount = false,
+}: {
+  initialRoom?: string;
+  initialPanel?: "inbox" | "prayerList" | null;
+  isTeamAccount?: boolean;
+}) {
   const [data, setData] = useState<RoomData | null>(null);
+  const openedMailIds = useRef(new Set<string>());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [angle, setAngle] = useState(0);
   const [roomDraft, setRoomDraft] = useState<RoomProp[] | null>(null);
   const [savingRoom, setSavingRoom] = useState(false);
   const [selectedRoomItem, setSelectedRoomItem] = useState<RoomItem | null>(null);
-  const [modal, setModal] = useState<ModalName>(null);
+  const [modal, setModal] = useState<ModalName>(initialPanel);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [prayerBody, setPrayerBody] = useState("");
@@ -144,25 +147,51 @@ export default function RoomApp({ initialRoom, isTeamAccount = false }: { initia
     moved: boolean;
   } | null>(null);
 
-  const loadRoom = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+  const loadRoom = useCallback(async (quiet = false) => {
+    if (!quiet) {
+      setLoading(true);
+      setError(null);
+    }
     try {
       const query = initialRoom ? `?room=${encodeURIComponent(initialRoom)}` : "";
       const response = await fetch(`/api/bootstrap${query}`, { cache: "no-store" });
       const payload = (await response.json()) as RoomData & { error?: string };
       if (!response.ok) throw new Error(payload.error || "방을 불러오지 못했어요.");
-      setData(payload);
+      setData({
+        ...payload,
+        treeMail: payload.treeMail.map((item) => openedMailIds.current.has(item.id) ? { ...item, isUnread: false } : item),
+      });
     } catch (roomError) {
-      setError(roomError instanceof Error ? roomError.message : "방을 불러오지 못했어요.");
+      if (!quiet) setError(roomError instanceof Error ? roomError.message : "방을 불러오지 못했어요.");
     } finally {
-      setLoading(false);
+      if (!quiet) setLoading(false);
     }
   }, [initialRoom]);
 
   useEffect(() => {
     void loadRoom();
   }, [loadRoom]);
+
+  const refreshRoomActivity = useCallback(() => {
+    void loadRoom(true);
+  }, [loadRoom]);
+
+  const markTreeMailRead = useCallback((id: string) => {
+    openedMailIds.current.add(id);
+    setData((current) => current ? {
+      ...current,
+      treeMail: current.treeMail.map((item) => item.id === id ? { ...item, isUnread: false } : item),
+    } : current);
+  }, []);
+
+  const glowUntil = data?.glowUntil;
+  useEffect(() => {
+    if (!glowUntil) return;
+    const timer = window.setTimeout(() => {
+      setData((current) => current?.glowUntil === glowUntil ? { ...current, prayedToday: false, glowUntil: null } : current);
+    }, Math.max(0, Date.parse(glowUntil) - Date.now() + 1));
+    return () => window.clearTimeout(timer);
+  }, [glowUntil]);
 
   useEffect(() => {
     if (!toast) return;
@@ -186,9 +215,9 @@ export default function RoomApp({ initialRoom, isTeamAccount = false }: { initia
 
   const roomTitle = data
     ? data.room.isOwner
-      ? "나의 기쁜나무"
-      : `${data.room.displayName}님의 기쁜나무`
-    : "기쁜나무";
+      ? "나의 기쁜트리"
+      : `${data.room.displayName}님의 기쁜트리`
+    : "기쁜트리";
 
   const handleShare = async () => {
     if (!data) return;
@@ -434,14 +463,14 @@ export default function RoomApp({ initialRoom, isTeamAccount = false }: { initia
     }
   };
 
-  const reactToPrayer = async (prayerId: string) => {
-    if (!data || busy) return;
+  const reactToPrayer = async (prayerId?: string) => {
+    if (!data || data.room.isOwner || busy) return;
     setBusy(true);
     try {
       const response = await fetch("/api/prayers/react", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ prayerId }),
+        body: JSON.stringify(prayerId ? { prayerId } : { roomSlug: data.room.roomSlug }),
       });
       const payload = (await response.json()) as {
         reactedToday?: boolean;
@@ -456,6 +485,7 @@ export default function RoomApp({ initialRoom, isTeamAccount = false }: { initia
           ? {
               ...current,
               prayedToday: true,
+              roomPrayedByMe: current.roomPrayedByMe || !prayerId,
               glowUntil: payload.glowUntil ?? current.glowUntil,
               prayers: current.prayers.map((prayer) =>
                 prayer.id === prayerId ? { ...prayer, reactedToday: true } : prayer,
@@ -589,7 +619,7 @@ export default function RoomApp({ initialRoom, isTeamAccount = false }: { initia
 
   const submitQt = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!qtReference.trim() || !qtSummary.trim() || busy) return;
+    if (!data?.room.isOwner || !qtReference.trim() || !qtSummary.trim() || busy) return;
     setBusy(true);
     try {
       const response = await fetch("/api/qt", {
@@ -601,10 +631,11 @@ export default function RoomApp({ initialRoom, isTeamAccount = false }: { initia
         }),
       });
       const payload = (await response.json()) as { dailyQt?: DailyQt; error?: string };
-      if (!response.ok || !payload.dailyQt) {
+      const qt = payload.dailyQt;
+      if (!response.ok || !qt) {
         throw new Error(payload.error || "오늘의 QT를 나누지 못했어요.");
       }
-      setData((current) => (current ? { ...current, dailyQt: payload.dailyQt! } : current));
+      setData((current) => current ? { ...current, roomQts: [qt, ...current.roomQts] } : current);
       setQtReference("");
       setQtSummary("");
       setModal(null);
@@ -616,14 +647,14 @@ export default function RoomApp({ initialRoom, isTeamAccount = false }: { initia
     }
   };
 
-  const likeQt = async () => {
-    if (!data?.dailyQt || data.dailyQt.likedByMe || busy) return;
+  const likeQt = async (qt: DailyQt) => {
+    if (qt.likedByMe || busy) return;
     setBusy(true);
     try {
       const response = await fetch("/api/qt/like", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ qtId: data.dailyQt.id }),
+        body: JSON.stringify({ qtId: qt.id }),
       });
       const payload = (await response.json()) as {
         likeCount?: number;
@@ -633,18 +664,12 @@ export default function RoomApp({ initialRoom, isTeamAccount = false }: { initia
       if (!response.ok || !payload.likedByMe) {
         throw new Error(payload.error || "마음을 전하지 못했어요.");
       }
-      setData((current) =>
-        current?.dailyQt
-          ? {
-              ...current,
-              dailyQt: {
-                ...current.dailyQt,
-                likeCount: payload.likeCount ?? current.dailyQt.likeCount + 1,
-                likedByMe: true,
-              },
-            }
-          : current,
-      );
+      setData((current) => current ? {
+        ...current,
+        roomQts: current.roomQts.map((item) => item.id === qt.id
+          ? { ...item, likeCount: payload.likeCount ?? item.likeCount + 1, likedByMe: true }
+          : item),
+      } : current);
       setToast("오늘의 묵상에 마음을 보탰어요.");
     } catch (likeError) {
       setToast(likeError instanceof Error ? likeError.message : "마음을 전하지 못했어요.");
@@ -675,14 +700,17 @@ export default function RoomApp({ initialRoom, isTeamAccount = false }: { initia
 
   const isRoomEditing = data.room.isOwner && roomDraft !== null;
   const visibleRoomItems = isRoomEditing ? roomDraft : data.roomItems;
+  const starCaption = data.room.isOwner
+    ? (glowing ? "누군가 날 위해 기도했어요!" : null)
+    : (data.prayers.length ? `${data.prayers.length}개의 기도제목이 있어요!` : null);
 
   return (
     <main className="app-shell">
       <header className="topbar">
-        <a href="/" className="brand" aria-label="기쁜나무 마을로 이동">
+        <a href="/" className="brand" aria-label="기쁜트리 마을로 이동">
           <span className="brand-mark"><TreePine size={20} /></span>
           <span>
-            <strong>기쁜나무</strong>
+            <strong>기쁜트리</strong>
           </span>
         </a>
         <div className="room-heading">
@@ -690,7 +718,7 @@ export default function RoomApp({ initialRoom, isTeamAccount = false }: { initia
           <span>{roomTitle}</span>
         </div>
         <div className="topbar-actions">
-          <AccountActions isTeamAccount={isTeamAccount} />
+          <AccountActions isTeamAccount={isTeamAccount} onRoomActivity={data.room.isOwner ? refreshRoomActivity : undefined} />
           <a className="text-link village-link" href="/"><Home size={16} /> 마을</a>
           {!data.room.isOwner && (
             <a className="text-link" href={`/?room=${encodeURIComponent(data.viewer.roomSlug)}`}>내 집</a>
@@ -702,20 +730,28 @@ export default function RoomApp({ initialRoom, isTeamAccount = false }: { initia
         </div>
       </header>
 
-      <div className="experience-layout">
+      <div className={`experience-layout${data.room.isOwner ? "" : " visitor-room-layout"}`}>
         <section className="room-column" aria-labelledby="room-title">
           <div className="room-intro">
             <h1 id="room-title">{roomTitle}</h1>
+            {data.room.isOwner && data.treeMail.some((item) => item.isUnread) && (
+              <p className="room-mail-notice" role="status">
+                <strong>트리에 편지가 추가됐어요!</strong>
+                <span>트리를 돌려서 확인해보세요!</span>
+              </p>
+            )}
           </div>
 
           <section ref={stageRef} className={`room-stage ${glowing ? "is-glowing" : ""} ${pendingMail ? "is-hanging-mail" : ""}`}>
             <div className="wall-grain" aria-hidden="true" />
             <RoomWindow />
-            <button ref={ginitoNoteRef} type="button" className="ginito-wall-note" aria-haspopup="dialog" onClick={() => setModal("ginito")}>
-              <span className="ginito-note-tape" aria-hidden="true" />
-              <Heart className="ginito-note-heart" size={20} fill="currentColor" aria-hidden="true" />
-              <span>내 기니또</span>
-            </button>
+            {data.room.isOwner && (
+              <button ref={ginitoNoteRef} type="button" className="ginito-wall-note" aria-haspopup="dialog" onClick={() => setModal("ginito")}>
+                <span className="ginito-note-tape" aria-hidden="true" />
+                <Heart className="ginito-note-heart" size={20} fill="currentColor" aria-hidden="true" />
+                <span>내 기니또</span>
+              </button>
+            )}
             <div className="room-guide" aria-hidden="true">
               <span className="guide-character">
                 <i className="guide-eye eye-left" />
@@ -786,8 +822,9 @@ export default function RoomApp({ initialRoom, isTeamAccount = false }: { initia
                   event.stopPropagation();
                   setModal("prayerList");
                 }}
-                aria-label={`${data.room.displayName}님의 기도제목 보기${glowing ? ", 오늘 기도의 빛이 켜짐" : ""}`}
+                aria-label={`${data.room.displayName}님의 기도제목 보기${starCaption ? `. ${starCaption}` : ""}`}
               >
+                {starCaption && <small className="prayer-star-caption" aria-hidden="true">{starCaption}</small>}
                 <PrayerStar angle={angle} />
               </button>
               <TreeArt angle={angle} />
@@ -840,6 +877,13 @@ export default function RoomApp({ initialRoom, isTeamAccount = false }: { initia
               </div>
             )}
           </section>
+          <p className="tree-drag-hint">드래그해서 트리를 돌려보세요.</p>
+          {!data.room.isOwner && (
+            <button type="button" className="primary-button room-letter-button" onClick={() => setModal("mail")}>
+              <Mail size={20} aria-hidden="true" />
+              트리에 편지 달기
+            </button>
+          )}
 
           {data.room.isOwner && (
             <section className="room-item-shelf" aria-labelledby="room-item-title">
@@ -872,76 +916,80 @@ export default function RoomApp({ initialRoom, isTeamAccount = false }: { initia
           )}
         </section>
 
-        <aside className="side-panel" aria-label="공동 QT와 마음 나누기">
-          <article className={`daily-card community-qt-card ${data.dailyQt ? "has-qt" : "is-empty"}`}>
-            <span className="card-kicker"><BookOpen size={15} /> 오늘 마을에 도착한 공동 QT</span>
-            <span className="daily-sticker" aria-hidden="true">TODAY</span>
-            {data.dailyQt ? (
-              <>
-                <strong>{data.dailyQt.verseReference}</strong>
-                <p>{data.dailyQt.summary}</p>
-                <div className="qt-card-footer">
-                  <span>{data.dailyQt.authorName}님의 나눔</span>
-                  <button
-                    type="button"
-                    className={data.dailyQt.likedByMe ? "is-liked" : ""}
-                    disabled={data.dailyQt.likedByMe || busy}
-                    onClick={() => void likeQt()}
-                  >
-                    <ThumbsUp size={15} fill={data.dailyQt.likedByMe ? "currentColor" : "none"} />
-                    {data.dailyQt.likeCount}
-                  </button>
+        {data.room.isOwner && (
+          <aside className="side-panel" aria-label="큐티와 마음 나누기">
+            <article className="community-qt-card">
+              <h2><BookOpen size={18} aria-hidden="true" /><span>{data.room.displayName}님의 큐티나눔</span></h2>
+              {data.roomQts.length ? (
+                <div className="room-qt-entries">
+                  {data.roomQts.map((qt) => (
+                    <details className="room-qt-entry" key={qt.id}>
+                      <summary>
+                        <ChevronRight size={16} aria-hidden="true" />
+                        <strong>{qt.verseReference}</strong>
+                        <time dateTime={qt.createdAt}>{formatShortDate(qt.createdAt)}</time>
+                      </summary>
+                      <p>{qt.summary}</p>
+                      <div className="qt-card-footer">
+                        <button type="button" className={qt.likedByMe ? "is-liked" : ""} disabled={qt.likedByMe || busy} aria-pressed={qt.likedByMe} onClick={() => void likeQt(qt)}>
+                          <ThumbsUp size={15} fill={qt.likedByMe ? "currentColor" : "none"} aria-hidden="true" /> 아멘 · {qt.likeCount}
+                        </button>
+                      </div>
+                    </details>
+                  ))}
                 </div>
-              </>
-            ) : (
-              <>
-                <strong>오늘의 첫 묵상을 기다려요</strong>
-                <p>누군가 말씀을 읽고 나눈 한 줄이 이곳에 함께 올라와요.</p>
-                <button type="button" className="open-card" onClick={() => setModal("qt")}>오늘 QT 나누기</button>
-              </>
-            )}
-          </article>
+              ) : <p>아직 공유한 큐티가 없어요.</p>}
+              <div className="room-qt-actions">
+                <button type="button" className="room-qt-write" onClick={() => setModal("qt")}>큐티 올리기</button>
+                <a className="room-qt-all" href="/#qt-shares">마을 큐티나눔</a>
+              </div>
+            </article>
 
-          <section className="prayer-card prayer-star-card">
-            <span className={`star-card-icon ${glowing ? "is-lit" : ""}`}><Star size={28} fill="currentColor" /></span>
-            <div>
-              <h2>{data.prayers.length ? `${data.prayers.length}개의 기도제목` : "등록된 기도제목 없음"}</h2>
-              <button type="button" className="secondary-button star-open-button" onClick={() => setModal("prayerList")}>
-                기도제목 보기
-              </button>
-            </div>
-          </section>
+            <section className="prayer-card prayer-star-card">
+              <span className={`star-card-icon ${glowing ? "is-lit" : ""}`}><Star size={28} fill="currentColor" /></span>
+              <div>
+                <h2>{data.prayers.length ? `${data.prayers.length}개의 기도제목` : "등록된 기도제목 없음"}</h2>
+                <button type="button" className="secondary-button star-open-button" onClick={() => setModal("prayerList")}>
+                  기도제목 보기
+                </button>
+              </div>
+            </section>
 
-          <button
-            type="button"
-            className="mail-card"
-            onClick={() => setModal(data.room.isOwner ? "inbox" : "mail")}
-          >
-            <span className="mail-card-icon"><Mail size={22} /></span>
-            <span>
-              <strong>{data.room.isOwner ? "내 우체통 열기" : "트리에 편지 달기"}</strong>
-              <small>
-                {data.room.isOwner
-                  ? `${data.mail.length}개의 마음이 도착했어요`
-                  : "장식을 골라 가지에 마음을 달아보세요"}
-              </small>
-            </span>
-            <span className="mail-card-cta" aria-hidden="true">열기</span>
+            <button
+              type="button"
+              className="mail-card"
+              onClick={() => setModal("inbox")}
+            >
+              <span className="mail-card-icon"><Mail size={22} /></span>
+              <span>
+                <strong>내 우체통 열기</strong>
+                <small>{data.mail.length}개의 마음이 도착했어요</small>
+              </span>
+              <span className="mail-card-cta" aria-hidden="true">열기</span>
+            </button>
+
+            <p className="privacy-note">
+              기도는 점수가 아니라, 누군가 마음을 함께 두었다는 작은 빛으로만 남아요.
+            </p>
+          </aside>
+        )}
+        {data.room.isOwner && (
+          <button type="button" className="primary-button room-prayer-add-button" onClick={() => setModal("prayerAdd")}>
+            <Plus size={20} aria-hidden="true" />
+            기도제목 추가하기
           </button>
-
-          <p className="privacy-note">
-            기도는 점수가 아니라, 누군가 마음을 함께 두었다는 작은 빛으로만 남아요.
-          </p>
-        </aside>
+        )}
       </div>
 
-      <nav className="mobile-dock" aria-label="빠른 메뉴">
+      <nav className={`mobile-dock${data.room.isOwner ? "" : " visitor-mobile-dock"}`} aria-label="빠른 메뉴">
         <button type="button" onClick={() => { window.location.href = "/"; }}>
           <Home size={19} /><span>마을</span>
         </button>
-        <button type="button" onClick={() => setModal(data.room.isOwner ? "inbox" : "mail")}>
-          <Mail size={19} /><span>{data.room.isOwner ? "우체통" : "편지 달기"}</span>
-        </button>
+        {data.room.isOwner && (
+          <button type="button" onClick={() => setModal("inbox")}>
+            <Mail size={19} /><span>우체통</span>
+          </button>
+        )}
         <button type="button" onClick={() => setModal("prayerList")}>
           <Star size={19} fill={glowing ? "currentColor" : "none"} /><span>기도제목</span>
         </button>
@@ -982,12 +1030,10 @@ export default function RoomApp({ initialRoom, isTeamAccount = false }: { initia
               </div>
             )}
 
-            {modal === "qt" && (
+            {modal === "qt" && data.room.isOwner && (
               <form className="form-modal" onSubmit={(event) => void submitQt(event)}>
                 <span className="modal-symbol"><BookOpen size={24} /></span>
-                <p className="eyebrow">오늘의 공동 QT</p>
-                <h2 id="modal-title">오늘 읽은 말씀을 나눠주세요</h2>
-                <p className="form-help">오늘은 한 사람의 QT가 마을 전체에 도착해요. 말씀 구절과 묵상 요약을 따뜻하게 남겨주세요.</p>
+                <h2 id="modal-title">큐티나눔 올리기</h2>
                 <label>
                   <span>말씀 구절</span>
                   <input
@@ -1000,7 +1046,7 @@ export default function RoomApp({ initialRoom, isTeamAccount = false }: { initia
                   />
                 </label>
                 <label>
-                  <span>QT 요약</span>
+                  <span>묵상 나눔</span>
                   <textarea
                     value={qtSummary}
                     onChange={(event) => setQtSummary(event.target.value)}
@@ -1013,7 +1059,7 @@ export default function RoomApp({ initialRoom, isTeamAccount = false }: { initia
                 </label>
                 <button type="submit" className="primary-button full" disabled={busy || qtReference.trim().length < 2 || qtSummary.trim().length < 4}>
                   {busy ? <LoaderCircle className="spin" size={18} /> : <BookOpen size={18} />}
-                  마을에 QT 올리기
+                  큐티 올리기
                 </button>
               </form>
             )}
@@ -1029,6 +1075,12 @@ export default function RoomApp({ initialRoom, isTeamAccount = false }: { initia
                     <div className="empty-prayer">
                       <span>아직 나눈 기도제목이 없어요.</span>
                       {data.room.isOwner && <small>첫 기도제목을 별 안에 담아보세요.</small>}
+                      {!data.room.isOwner && (
+                        <button type="button" className="secondary-button" disabled={data.roomPrayedByMe || busy} onClick={() => void reactToPrayer()}>
+                          {data.roomPrayedByMe ? <Check size={15} /> : <Sparkles size={15} />}
+                          {data.roomPrayedByMe ? "오늘 함께 기도했어요" : "기도했어요"}
+                        </button>
+                      )}
                     </div>
                   ) : data.prayers.map((prayer) => (
                     <article className="prayer-item" key={prayer.id}>
@@ -1069,12 +1121,19 @@ export default function RoomApp({ initialRoom, isTeamAccount = false }: { initia
                 <span className="modal-symbol"><Heart size={24} /></span>
                 <p className="eyebrow">나의 기도</p>
                 <h2 id="modal-title">나누고 싶은 기도제목</h2>
-                <p className="form-help">민감한 개인정보는 적지 말고, 함께 품고 싶은 마음을 짧게 나눠주세요.</p>
+                <div className="form-help prayer-form-guide">
+                  <p id="prayer-form-instructions">함께 기도하고 싶은 기도제목을 나눠주세요.</p>
+                  <figure>
+                    <blockquote>“너희가 짐을 서로 지라 그리하여 그리스도의 법을 성취하라”</blockquote>
+                    <figcaption>- 갈라디아서 6장 2절</figcaption>
+                  </figure>
+                </div>
                 <label>
                   <span>기도제목</span>
                   <textarea
                     value={prayerBody}
                     onChange={(event) => setPrayerBody(event.target.value)}
+                    aria-describedby="prayer-form-instructions"
                     maxLength={500}
                     rows={6}
                     placeholder="예: 이번 주 중요한 결정을 앞두고 있어요. 지혜와 평안을 위해 기도해주세요."
@@ -1186,7 +1245,7 @@ export default function RoomApp({ initialRoom, isTeamAccount = false }: { initia
 
             {modal === "treeLetter" && selectedTreeMail && (
               <TreeLetterContent key={selectedTreeMail.id} id={selectedTreeMail.id}
-                onBack={selectedTreeMail.fromInbox ? () => setModal("inbox") : undefined} />
+                onRead={markTreeMailRead} onBack={selectedTreeMail.fromInbox ? () => setModal("inbox") : undefined} />
             )}
           </section>
         </div>
@@ -1228,7 +1287,7 @@ function PlacedMailOrnament({
   return (
     <button
       type="button"
-      className={`tree-mail-bauble ${landing ? "is-landing" : ""}`}
+      className={`tree-mail-bauble${landing ? " is-landing" : ""}${item.isUnread ? " is-unread" : ""}`}
       style={style}
       onPointerDown={(event) => event.stopPropagation()}
       onPointerUp={(event) => event.stopPropagation()}
@@ -1236,7 +1295,7 @@ function PlacedMailOrnament({
         event.stopPropagation();
         onOpen();
       }}
-      aria-label={`${letterOrnamentNames[ornament]} 장식의 ${locked ? "잠긴 편지 확인" : "편지 열기"}`}
+      aria-label={`${letterOrnamentNames[ornament]} 장식의 ${item.isUnread ? "아직 읽지 않은 " : ""}${locked ? "잠긴 편지 확인" : "편지 열기"}`}
     >
       <LetterOrnamentArt kind={ornament} />
       {locked && <i className="tree-mail-badge" aria-hidden="true"><Lock size={11} /></i>}
@@ -1248,21 +1307,23 @@ function LetterOrnamentArt({ kind }: { kind: LetterOrnament }) {
   return <img className="letter-ornament-art" src={`/letter-ornaments/${kind}.webp`} alt="" width={72} height={78} draggable={false} />;
 }
 
-function TreeLetterContent({ id, onBack }: { id: string; onBack?: () => void }) {
+function TreeLetterContent({ id, onRead, onBack }: { id: string; onRead: (id: string) => void; onBack?: () => void }) {
   const [letter, setLetter] = useState<TreeLetter | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
     const controller = new AbortController();
-    void fetch(`/api/mail?id=${encodeURIComponent(id)}`, { cache: "no-store", signal: controller.signal })
+    void fetch(`/api/mail?id=${encodeURIComponent(id)}`, { method: "PATCH", cache: "no-store", signal: controller.signal })
       .then(async (response) => {
         const payload = await response.json() as { letter?: TreeLetter; error?: string };
         if (!response.ok || !payload.letter) throw new Error(payload.error || "편지를 열지 못했어요.");
+        if (controller.signal.aborted) return;
         setLetter(payload.letter);
+        if (!payload.letter.isLocked) onRead(id);
       }).catch((failure) => {
         if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "편지를 열지 못했어요.");
       });
     return () => controller.abort();
-  }, [id]);
+  }, [id, onRead]);
 
   return (
     <div className="tree-letter-modal">
@@ -1307,5 +1368,5 @@ function normalizeAngle(value: number) {
 function formatShortDate(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "오늘";
-  return new Intl.DateTimeFormat("ko-KR", { month: "short", day: "numeric" }).format(date);
+  return new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "short", day: "numeric" }).format(date);
 }

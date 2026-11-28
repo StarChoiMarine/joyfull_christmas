@@ -1,13 +1,12 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { getChatGPTUser } from "../../../chatgpt-auth";
 import { getDb } from "../../../../db";
-import { communityQts, qtLikes } from "../../../../db/schema";
+import { communityQts, profiles, qtLikes } from "../../../../db/schema";
 import {
   ensureProfile,
-  getTodayCommunityQt,
+  getCommunityQts,
   publicError,
-  seoulDayKey,
 } from "../../../../lib/mvp";
 
 const likeSchema = z.object({ qtId: z.string().uuid() });
@@ -15,20 +14,20 @@ const likeSchema = z.object({ qtId: z.string().uuid() });
 export async function POST(request: Request) {
   try {
     const user = await getChatGPTUser();
-    if (!user) return Response.json({ error: "로그인이 필요해요." }, { status: 401 });
+    if (!user || user.mustChangePassword) return Response.json({ error: "로그인이 필요해요." }, { status: 401 });
 
     const payload = likeSchema.parse(await request.json());
     const db = getDb();
     const profile = await ensureProfile(user);
-    const dayKey = seoulDayKey();
     const [qt] = await db
       .select({ id: communityQts.id })
       .from(communityQts)
-      .where(and(eq(communityQts.id, payload.qtId), eq(communityQts.dayKey, dayKey)))
+      .innerJoin(profiles, eq(communityQts.authorId, profiles.userId))
+      .where(and(eq(communityQts.id, payload.qtId), isNull(profiles.archivedAt)))
       .limit(1);
 
     if (!qt) {
-      return Response.json({ error: "오늘의 공동 QT를 찾지 못했어요." }, { status: 404 });
+      return Response.json({ error: "큐티나눔을 찾지 못했어요." }, { status: 404 });
     }
 
     await db
@@ -41,7 +40,7 @@ export async function POST(request: Request) {
       })
       .onConflictDoNothing();
 
-    const dailyQt = await getTodayCommunityQt(profile.userId, dayKey);
+    const [dailyQt] = await getCommunityQts(profile.userId, { id: qt.id });
     return Response.json({
       likedByMe: true,
       likeCount: dailyQt?.likeCount ?? 0,
@@ -49,7 +48,7 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return Response.json({ error: "오늘의 QT를 다시 선택해 주세요." }, { status: 400 });
+      return Response.json({ error: "큐티나눔을 다시 선택해 주세요." }, { status: 400 });
     }
     return Response.json({ error: publicError(error) }, { status: 500 });
   }

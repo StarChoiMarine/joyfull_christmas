@@ -1,4 +1,4 @@
-import { asc } from "drizzle-orm";
+import { asc, inArray, isNull, or } from "drizzle-orm";
 import { getChatGPTUser } from "../../../chatgpt-auth";
 import { getDb } from "../../../../db";
 import { ginitoMatches, profiles } from "../../../../db/schema";
@@ -19,7 +19,7 @@ function matchingMembers() {
     userId: profiles.userId,
     displayName: profiles.displayName,
     roomSlug: profiles.roomSlug,
-  }).from(profiles).orderBy(asc(profiles.displayName), asc(profiles.userId)).limit(250);
+  }).from(profiles).where(isNull(profiles.archivedAt)).orderBy(asc(profiles.displayName), asc(profiles.userId)).limit(250);
 }
 
 async function adminPayload() {
@@ -31,7 +31,7 @@ async function adminPayload() {
   const names = new Map(members.map((member) => [member.userId, member.displayName]));
   return {
     members,
-    matches: matches.map((match) => ({
+    matches: matches.filter((match) => names.has(match.giverId) && names.has(match.receiverId)).map((match) => ({
       id: match.id,
       giverId: match.giverId,
       giverName: names.get(match.giverId) ?? "알 수 없음",
@@ -75,7 +75,11 @@ export async function POST() {
     for (let start = 0; start < assignments.length; start += 20) {
       inserts.push(db.insert(ginitoMatches).values(assignments.slice(start, start + 20)));
     }
-    await db.batch([db.delete(ginitoMatches), ...inserts]);
+    const activeMemberIds = db.select({ id: profiles.userId }).from(profiles).where(isNull(profiles.archivedAt));
+    await db.batch([db.delete(ginitoMatches).where(or(
+      inArray(ginitoMatches.giverId, activeMemberIds),
+      inArray(ginitoMatches.receiverId, activeMemberIds),
+    )), ...inserts]);
     return Response.json(await adminPayload(), { status: 201, headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     return Response.json({ error: publicError(error) }, { status: 500 });

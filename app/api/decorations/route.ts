@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { getChatGPTUser } from "../../chatgpt-auth";
 import { getDb } from "../../../db";
@@ -17,14 +17,14 @@ const ornamentSchema = z.object({
 export async function POST(request: Request) {
   try {
     const user = await getChatGPTUser();
-    if (!user) return Response.json({ error: "로그인이 필요해요." }, { status: 401 });
+    if (!user || user.mustChangePassword) return Response.json({ error: "로그인이 필요해요." }, { status: 401 });
     const payload = ornamentSchema.parse(await request.json());
     const db = getDb();
     const creator = await ensureProfile(user);
     const [roomOwner] = await db
       .select()
       .from(profiles)
-      .where(eq(profiles.roomSlug, payload.roomSlug))
+      .where(and(eq(profiles.roomSlug, payload.roomSlug), isNull(profiles.archivedAt)))
       .limit(1);
     if (!roomOwner) return Response.json({ error: "방을 찾지 못했어요." }, { status: 404 });
 

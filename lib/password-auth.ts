@@ -1,4 +1,5 @@
 const PBKDF2_ITERATIONS = 210_000;
+export const MIN_PASSWORD_LENGTH = 6;
 const encoder = new TextEncoder();
 
 export async function hashPassword(password: string, salt = randomHex(16)) {

@@ -3,6 +3,7 @@
 import { ArrowLeft, Check, Settings, TreePine } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { PasswordForm } from "./change-password-app";
+import { MIN_PASSWORD_LENGTH } from "../lib/password-auth";
 
 export default function SettingsApp({
   initialDisplayName,
@@ -75,7 +76,7 @@ export default function SettingsApp({
           <h2 id="password-heading">비밀번호 변경</h2>
           {canChangePassword ? (
             <>
-              <p>새 비밀번호는 영문과 숫자를 포함해 10자 이상으로 정해 주세요.</p>
+              <p>새 비밀번호는 {MIN_PASSWORD_LENGTH}자 이상으로 정해 주세요.</p>
               <PasswordForm />
             </>
           ) : (

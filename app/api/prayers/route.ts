@@ -11,7 +11,7 @@ const actionSchema = z.object({ id: z.string().uuid(), action: z.enum(["complete
 export async function POST(request: Request) {
   try {
     const user = await getChatGPTUser();
-    if (!user) return Response.json({ error: "로그인이 필요해요." }, { status: 401 });
+    if (!user || user.mustChangePassword) return Response.json({ error: "로그인이 필요해요." }, { status: 401 });
     const payload = prayerSchema.parse(await request.json());
     const profile = await ensureProfile(user);
     const [prayer] = await getDb()

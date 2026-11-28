@@ -39,6 +39,13 @@ const localBindingConfig = {
 
 export default defineConfig(async ({ command }) => {
   configureToolEnvironment(process.cwd());
+  const productionDatabaseId = command === "build" ? process.env.JOYFUL_TREE_D1_ID?.trim() : undefined;
+  if (productionDatabaseId && (
+    productionDatabaseId === SITE_CREATOR_PLACEHOLDER_DATABASE_ID ||
+    !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(productionDatabaseId)
+  )) {
+    throw new Error("JOYFUL_TREE_D1_ID must be the UUID of your Cloudflare D1 database.");
+  }
 
   // Wrangler snapshots its log path while the Cloudflare plugin is imported.
   const { cloudflare } = await import("@cloudflare/vite-plugin");
@@ -61,6 +68,17 @@ export default defineConfig(async ({ command }) => {
         inspectorPort: false,
         config: {
           ...localBindingConfig,
+          ...(productionDatabaseId ? {
+            name: "joyfull-christmas",
+            d1_databases: [{
+              binding: "DB",
+              database_name: "joyful-tree-prod",
+              database_id: productionDatabaseId,
+              // Wrangler reads this from the generated dist/server/wrangler.json.
+              migrations_dir: "../../drizzle",
+            }],
+            vars: { JOYFUL_TREE_ACCOUNT_ONLY: "true" },
+          } : {}),
           ...(command === "serve"
             ? {
                 services: [
