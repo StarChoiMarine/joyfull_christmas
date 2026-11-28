@@ -1,0 +1,1 @@
+ALTER TABLE `decorations` ADD `message` text DEFAULT '' NOT NULL;
