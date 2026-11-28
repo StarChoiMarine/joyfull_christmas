@@ -120,8 +120,6 @@ textarea:focus-visible,
 .room-intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 18px; }
 .eyebrow { margin: 0 0 7px; color: #7b8a84; font-size: 10px; font-weight: 900; letter-spacing: 0.18em; }
 .room-intro h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(29px, 3vw, 43px); font-weight: 700; letter-spacing: -0.045em; }
-.glow-status { display: flex; max-width: 350px; align-items: center; gap: 8px; margin: 0 0 5px; color: #6d7e77; font-size: 12px; font-weight: 700; text-align: right; }
-.glow-status svg { flex: 0 0 auto; color: #c98b32; }
 
 .room-stage {
   position: relative;
@@ -179,16 +177,9 @@ textarea:focus-visible,
 .rotation-controls button:hover { background: #fffdf8; }
 .rotation-controls span { padding: 0 7px; color: #65766f; font-size: 10px; font-weight: 800; white-space: nowrap; }
 
-.mailbox-object,.verse-envelope-object { position: absolute; z-index: 16; display: flex; flex-direction: column; align-items: center; background: transparent; transition: transform 180ms ease; }
-.mailbox-object:hover,.verse-envelope-object:hover { transform: translateY(-3px); }
-.mailbox-object { bottom: 14%; left: 7%; width: 128px; height: 174px; }
-.mailbox-object small,.verse-envelope-object small { position: absolute; bottom: -2px; border-radius: 99px; background: rgba(255,250,239,.86); padding: 6px 10px; color: #654b43; box-shadow: 0 5px 13px rgba(72,47,38,.11); font-size: 10px; font-weight: 900; white-space: nowrap; }
-.mailbox-door { position: relative; z-index: 3; display: grid; width: 92px; height: 76px; margin-top: 8px; place-items: center; border: 5px solid #8e493f; border-radius: 45px 45px 10px 10px; background: linear-gradient(145deg,#c87265,#a94f48); color: #ffe8d4; box-shadow: inset 0 0 0 3px rgba(255,255,255,.08),0 10px 18px rgba(83,49,37,.18); }
-.mailbox-door::after { position: absolute; top: 28px; width: 55px; height: 5px; border-radius: 6px; background: #763c37; content: ""; }
-.mailbox-post { width: 16px; height: 69px; margin-top: -2px; background: linear-gradient(90deg,#7f5d45,#a57b5b,#6d4b39); box-shadow: 0 10px 10px rgba(63,44,34,.14); }
-.mail-flag { position: absolute; z-index: 5; top: 26px; right: 4px; width: 39px; height: 6px; transform: rotate(-32deg); transform-origin: left center; border-radius: 4px; background: #d9b55d; }
-.mail-flag::after { position: absolute; top: -11px; right: -2px; width: 18px; height: 17px; border-radius: 4px 4px 9px 4px; background: #e7c56e; content: ""; }
-.has-mail .mail-flag { transform: rotate(-77deg); }
+.verse-envelope-object { position: absolute; z-index: 16; display: flex; flex-direction: column; align-items: center; background: transparent; transition: transform 180ms ease; }
+.verse-envelope-object:hover { transform: translateY(-3px); }
+.verse-envelope-object small { position: absolute; bottom: -2px; border-radius: 99px; background: rgba(255,250,239,.86); padding: 6px 10px; color: #654b43; box-shadow: 0 5px 13px rgba(72,47,38,.11); font-size: 10px; font-weight: 900; white-space: nowrap; }
 
 .verse-envelope-object { right: 8.5%; bottom: 17%; display: grid; width: 98px; height: 72px; place-items: center; overflow: visible; border: 3px solid #c99a65; border-radius: 6px; background: #f9e8c9; color: #8c6743; box-shadow: 0 12px 22px rgba(79,51,36,.16); }
 .verse-envelope-object::before,.verse-envelope-object::after { position: absolute; z-index: 0; bottom: 0; width: 60%; height: 70%; background: #f3d9ad; content: ""; }
@@ -327,16 +318,10 @@ textarea:focus-visible,
   .experience-layout { width:calc(100% - 24px); padding-top:22px; }
   .room-intro { display:block; margin:0 5px 14px; }
   .room-intro h1 { font-size:29px; }
-  .glow-status { margin-top:10px; text-align:left; }
   .room-stage { height:565px; min-height:565px; border-radius:26px; }
   .window-scene { top:7%; left:4%; width:27%; height:28%; border-width:7px; }
   .tree-interaction { bottom:8%; width:86%; height:78%; }
   .rug { bottom:8%; width:72%; }
-  .mailbox-object { bottom:14%; left:0; width:94px; height:135px; }
-  .mailbox-door { width:70px; height:59px; border-width:4px; }
-  .mailbox-door::after { top:22px; width:43px; }
-  .mailbox-post { height:50px; }
-  .mail-flag { top:22px; right:1px; width:31px; }
   .verse-envelope-object { right:3%; bottom:18%; width:74px; height:55px; }
   .rotation-controls { bottom:3%; }
   .rotation-controls span { font-size:9px; }
@@ -482,11 +467,6 @@ button:disabled { opacity: 0.72; }
   letter-spacing: -0.055em;
 }
 
-.glow-status {
-  max-width: 390px;
-  color: #52645c;
-  font-size: 14px;
-}
 
 .room-stage {
   min-height: 570px;
@@ -619,16 +599,6 @@ button:disabled { opacity: 0.72; }
   background: var(--gold);
 }
 
-.guide-bubble {
-  border-radius: 15px 15px 4px 15px;
-  background: #fffdfa;
-  padding: 9px 12px;
-  color: var(--forest);
-  box-shadow: 0 10px 24px rgba(50, 69, 59, 0.12);
-  font-size: 12px;
-  font-weight: 900;
-  white-space: nowrap;
-}
 
 .tree-svg { filter: saturate(1.06) drop-shadow(0 13px 12px rgba(26, 68, 52, 0.08)); }
 
@@ -697,18 +667,9 @@ button:disabled { opacity: 0.72; }
   filter: saturate(1.07) drop-shadow(0 18px 16px rgba(20, 52, 41, 0.16));
 }
 
-.mailbox-object { left: 6%; }
 
-.mailbox-door {
-  border-color: #632132;
-  background: var(--burgundy);
-  box-shadow: 0 14px 22px rgba(125, 41, 57, 0.17);
-}
 
-.mailbox-post { background: #632132; }
-.mail-flag { background: var(--gold); }
 
-.mailbox-object small,
 .verse-envelope-object small {
   background: #fffdfa;
   padding: 7px 11px;
@@ -973,7 +934,6 @@ button:disabled { opacity: 0.72; }
 @media (max-width: 1120px) {
   .experience-layout { grid-template-columns: minmax(0, 1fr) 360px; }
   .room-guide { right: 3%; }
-  .guide-bubble { display: none; }
 }
 
 @media (max-width: 920px) {
@@ -993,13 +953,10 @@ button:disabled { opacity: 0.72; }
   .experience-layout { width: calc(100% - 24px); padding-top: 22px; }
   .room-intro { display: flex; align-items: flex-start; margin-bottom: 16px; }
   .room-intro h1 { font-size: 31px; }
-  .glow-status { margin-top: 0; font-size: 13px; text-align: left; }
   .room-stage { height: 565px; min-height: 565px; border-radius: 28px; }
   .window-scene { top: 6%; left: 4%; width: 28%; height: 27%; border-width: 6px; }
   .room-guide { top: 29%; right: 3%; transform: scale(0.78); transform-origin: top right; }
-  .guide-bubble { display: none; }
-  .mailbox-object { left: 1%; }
-  .mailbox-object small, .verse-envelope-object small { font-size: 11px; }
+  .verse-envelope-object small { font-size: 11px; }
   .rotation-controls span { font-size: 11px; }
   .ornament-shelf { padding: 14px; }
   .shelf-copy { margin-bottom: 12px; }
@@ -1062,10 +1019,6 @@ button:disabled { opacity: 0.72; }
 /* Snow village, community QT, prayer star, and stationery flows. */
 .village-link { display: inline-flex; align-items: center; gap: 6px; }
 
-.mailbox-object {
-  right: 6%;
-  left: auto;
-}
 
 .prayer-star-button {
   position: absolute;
@@ -1454,6 +1407,18 @@ button:disabled { opacity: 0.72; }
 .auth-submit { width: 100%; min-height: 52px; margin-top: 3px; justify-content: center; }
 .auth-admin-link { display: inline-block; margin-top: 22px; color: #7d746b; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
 
+.settings-page { align-items: start; }
+.settings-card { width: min(100%, 510px); text-align: left; }
+.settings-card h1 { display: flex; align-items: center; gap: 10px; margin-top: 22px; }
+.settings-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; }
+.settings-nav a { display: inline-flex; min-height: 36px; align-items: center; gap: 6px; }
+.settings-section { margin-top: 22px; border-top: 1px solid #e4e6df; padding-top: 20px; }
+.settings-section h2 { margin: 0; color: var(--forest-deep); font-size: 19px; }
+.settings-section p { margin: 8px 0 0; color: var(--ink-soft); font-size: 14px; line-height: 1.6; }
+.settings-login-link { color: var(--forest-deep); text-decoration: underline; text-underline-offset: 3px; }
+.settings-section .auth-form { margin-top: 14px; }
+.settings-success { border-radius: 13px; background: var(--green-tint); padding: 12px 14px; color: var(--forest-deep); font-size: 13px; font-weight: 800; }
+
 @media (max-width: 760px) {
   .village-admin-link span { display: none; }
   .admin-topbar { min-height: 66px; padding: 0 16px; }
@@ -1679,17 +1644,6 @@ button:disabled { opacity: 0.72; }
   margin-bottom: 30px;
 }
 
-.village-eyebrow,
-.village-section-kicker {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin: 0 0 8px;
-  color: var(--burgundy);
-  font-size: 12px;
-  font-weight: 950;
-  letter-spacing: .09em;
-}
 
 .village-hero h1 {
   max-width: 760px;
@@ -1701,12 +1655,6 @@ button:disabled { opacity: 0.72; }
   line-height: 1.08;
 }
 
-.village-hero > div:first-child > p:last-child {
-  margin: 16px 0 0;
-  color: #5c6e66;
-  font-size: 17px;
-  line-height: 1.65;
-}
 
 .village-member-count {
   display: flex;
@@ -1742,7 +1690,6 @@ button:disabled { opacity: 0.72; }
 }
 
 .village-section-heading h2 { margin: 0; color: var(--ink); font-size: 28px; font-weight: 950; letter-spacing: -.04em; }
-.village-section-kicker { margin-bottom: 4px; font-size: 11px; }
 
 .village-qt-card {
   display: grid;
@@ -1800,7 +1747,6 @@ button:disabled { opacity: 0.72; }
 .village-qt-empty p { margin: 6px 0 0; color: var(--ink-soft); font-size: 14px; }
 .village-qt-empty button { margin-left: auto; border-radius: 15px; background: var(--forest); padding: 13px 16px; color: white; font-size: 14px; font-weight: 900; }
 
-.village-homes-heading > p { margin: 0; color: var(--ink-soft); font-size: 14px; }
 
 .village-house-grid {
   display: grid;
@@ -1864,7 +1810,6 @@ button:disabled { opacity: 0.72; }
 }
 
 @media (max-width: 680px) {
-  .mailbox-object { right: 0; left: auto; }
   .prayer-star-button { top: 2.2%; transform: translateX(-50%) scale(.86); }
   .room-guide { display: none; }
   .topbar-actions .village-link { display: none; }
@@ -1879,7 +1824,6 @@ button:disabled { opacity: 0.72; }
   .village-content { width: calc(100% - 24px); padding: 30px 0 48px; }
   .village-hero { display: block; }
   .village-hero h1 { font-size: 36px; }
-  .village-hero > div:first-child > p:last-child { font-size: 15px; }
   .village-member-count { width: max-content; min-height: 44px; margin-top: 18px; }
   .village-qt-section, .village-homes-section { border-radius: 26px; padding: 18px; }
   .village-section-heading h2 { font-size: 24px; }
@@ -1893,7 +1837,6 @@ button:disabled { opacity: 0.72; }
   .village-qt-empty > div:nth-child(2) { flex: 1; min-width: 180px; }
   .village-qt-empty button { width: 100%; margin-left: 0; }
   .village-homes-heading { align-items: flex-end; }
-  .village-homes-heading > p { display: none; }
   .village-house-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .village-house-item.is-mine { grid-column: span 2; }
   .village-house-button { min-height: 228px; border-radius: 21px; }
@@ -2265,7 +2208,6 @@ button.tree-mail-bauble:hover .letter-ornament-art { filter: drop-shadow(0 0 5px
 .village-activity-heading { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
 .village-activity-icon { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 13px; background: #ffebb738; color: #ffe298; }
 .village-activity-heading h2 { margin: 0; font-size: 17px; }
-.village-activity-heading p { margin: 3px 0 0; font-size: 12px; color: #ffe5cd; }
 .village-activity-ranks { display: grid; flex: 1; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .village-activity-ranks button { display: flex; width: 100%; min-width: 0; min-height: 46px; align-items: center; gap: 7px; border-radius: 13px; padding: 5px 8px; background: #fff4df; color: #6d2b40; text-align: left; }
 .village-activity-ranks button:hover { background: #ffdc9b; }

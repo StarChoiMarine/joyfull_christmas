@@ -89,7 +89,6 @@ type RoomData = {
   completedPrayers: Prayer[];
   mail: MailItem[];
   treeMail: TreeMailItem[];
-  hasMail: boolean;
   prayedToday: boolean;
   glowUntil: string | null;
   dailyQt: DailyQt | null;
@@ -667,7 +666,7 @@ export default function RoomApp({ initialRoom, isTeamAccount = false }: { initia
             다시 시도
           </button>
           <a href="/" className="secondary-button">
-            눈마을로 돌아가기
+            마을로 돌아가기
           </a>
         </div>
       </main>
@@ -680,11 +679,10 @@ export default function RoomApp({ initialRoom, isTeamAccount = false }: { initia
   return (
     <main className="app-shell">
       <header className="topbar">
-        <a href="/" className="brand" aria-label="기쁜나무 눈마을로 이동">
+        <a href="/" className="brand" aria-label="기쁜나무 마을로 이동">
           <span className="brand-mark"><TreePine size={20} /></span>
           <span>
             <strong>기쁜나무</strong>
-            <small>기도로 밝히는 우리 마을</small>
           </span>
         </a>
         <div className="room-heading">
@@ -692,8 +690,8 @@ export default function RoomApp({ initialRoom, isTeamAccount = false }: { initia
           <span>{roomTitle}</span>
         </div>
         <div className="topbar-actions">
-          {isTeamAccount && <AccountActions />}
-          <a className="text-link village-link" href="/"><Home size={16} /> 눈마을</a>
+          <AccountActions isTeamAccount={isTeamAccount} />
+          <a className="text-link village-link" href="/"><Home size={16} /> 마을</a>
           {!data.room.isOwner && (
             <a className="text-link" href={`/?room=${encodeURIComponent(data.viewer.roomSlug)}`}>내 집</a>
           )}
@@ -707,14 +705,7 @@ export default function RoomApp({ initialRoom, isTeamAccount = false }: { initia
       <div className="experience-layout">
         <section className="room-column" aria-labelledby="room-title">
           <div className="room-intro">
-            <div>
-              <p className="eyebrow">{data.room.isOwner ? "나의 집 · 꾸미기 가능" : `${data.room.displayName}님의 집에 놀러 왔어요`}</p>
-              <h1 id="room-title">{roomTitle}</h1>
-            </div>
-            <p className="glow-status">
-              <Sparkles size={16} aria-hidden="true" />
-              {glowing ? "오늘 누군가 기도해 별이 반짝이고 있어요" : "트리 꼭대기 별을 눌러 기도제목을 확인하세요"}
-            </p>
+            <h1 id="room-title">{roomTitle}</h1>
           </div>
 
           <section ref={stageRef} className={`room-stage ${glowing ? "is-glowing" : ""} ${pendingMail ? "is-hanging-mail" : ""}`}>
@@ -731,7 +722,6 @@ export default function RoomApp({ initialRoom, isTeamAccount = false }: { initia
                 <i className="guide-eye eye-right" />
                 <i className="guide-beak" />
               </span>
-              <span className="guide-bubble">오늘도 마음을 달아볼까?</span>
             </div>
             <div className="floor" aria-hidden="true" />
             <div className="rug" aria-hidden="true" />
@@ -774,18 +764,6 @@ export default function RoomApp({ initialRoom, isTeamAccount = false }: { initia
                 </div>
               );
             })}
-
-            <button
-              type="button"
-              className={`mailbox-object ${data.hasMail ? "has-mail" : ""}`}
-              onClick={() => setModal(data.room.isOwner ? "inbox" : "mail")}
-              aria-label={data.room.isOwner ? "우체통 열기" : "트리에 편지 달기"}
-            >
-              <span className="mail-flag" />
-              <span className="mailbox-door"><Mail size={19} /></span>
-              <span className="mailbox-post" />
-              <small>{data.room.isOwner ? "우체통" : "편지 달기"}</small>
-            </button>
 
             <div
               ref={treeRef}
@@ -927,11 +905,9 @@ export default function RoomApp({ initialRoom, isTeamAccount = false }: { initia
           <section className="prayer-card prayer-star-card">
             <span className={`star-card-icon ${glowing ? "is-lit" : ""}`}><Star size={28} fill="currentColor" /></span>
             <div>
-              <span className="card-kicker"><Heart size={15} /> 트리 꼭대기의 기도별</span>
-              <h2>{data.prayers.length ? `${data.prayers.length}개의 기도제목` : "아직 조용한 기도별"}</h2>
-              <p>{data.room.isOwner ? "별을 눌러 내 기도제목을 확인하거나 새 기도를 등록하세요." : `별을 눌러 ${data.room.displayName}님의 기도제목을 읽고 함께 기도해 주세요.`}</p>
+              <h2>{data.prayers.length ? `${data.prayers.length}개의 기도제목` : "등록된 기도제목 없음"}</h2>
               <button type="button" className="secondary-button star-open-button" onClick={() => setModal("prayerList")}>
-                기도별 열기
+                기도제목 보기
               </button>
             </div>
           </section>
@@ -961,13 +937,13 @@ export default function RoomApp({ initialRoom, isTeamAccount = false }: { initia
 
       <nav className="mobile-dock" aria-label="빠른 메뉴">
         <button type="button" onClick={() => { window.location.href = "/"; }}>
-          <Home size={19} /><span>눈마을</span>
+          <Home size={19} /><span>마을</span>
         </button>
         <button type="button" onClick={() => setModal(data.room.isOwner ? "inbox" : "mail")}>
-          <Mail size={19} /><span>우체통</span>
+          <Mail size={19} /><span>{data.room.isOwner ? "우체통" : "편지 달기"}</span>
         </button>
         <button type="button" onClick={() => setModal("prayerList")}>
-          <Star size={19} fill={glowing ? "currentColor" : "none"} /><span>기도별</span>
+          <Star size={19} fill={glowing ? "currentColor" : "none"} /><span>기도제목</span>
         </button>
       </nav>
 

@@ -155,13 +155,13 @@ export default function VillageApp({ isTeamAccount = false }: { isTeamAccount?: 
   return (
     <div className="village-shell">
       <header className="topbar village-topbar">
-        <a href="/" className="brand" aria-label="기쁜나무 눈마을 홈">
+        <a href="/" className="brand" aria-label="기쁜나무 마을 홈">
           <span className="brand-mark"><TreePine size={20} /></span>
-          <span><strong>기쁜나무</strong><small>기도로 밝히는 우리 마을</small></span>
+          <span><strong>기쁜나무</strong></span>
         </a>
-        <div className="room-heading"><Sparkles size={15} /><span>기쁜소리 눈마을</span></div>
+        <div className="room-heading"><Sparkles size={15} /><span>기쁜소리 마을</span></div>
         <div className="topbar-actions">
-          {isTeamAccount && <AccountActions />}
+          <AccountActions isTeamAccount={isTeamAccount} />
           {data.viewer.isAdmin && <a className="secondary-button village-admin-link" href="/admin"><ShieldCheck size={17} /><span>관리자</span></a>}
           <a className="share-button village-my-room" href={`/?room=${encodeURIComponent(data.viewer.roomSlug)}`}>
             <TreePine size={17} /><span>내 트리</span>

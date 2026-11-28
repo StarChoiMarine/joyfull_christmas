@@ -158,7 +158,6 @@ export async function GET(request: Request) {
           isLocked: locked,
         };
       }),
-      hasMail: isOwner ? ownerMail.length > 0 : true,
       prayedToday,
       glowUntil,
       dailyQt,

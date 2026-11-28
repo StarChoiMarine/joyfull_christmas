@@ -102,15 +102,9 @@ export default function VillageView({
       <div className="village-content">
         <header className="village-hero">
           <div>
-            <p className="village-eyebrow">
-              <Sparkles size={14} aria-hidden="true" /> 기쁜소리 마을
-            </p>
             <h1 id="village-title">
               {viewer.displayName}님, 오늘도 함께 걸어요
             </h1>
-            <p>
-              이웃의 집에 들러 기도하고, 따뜻한 마음으로 마을을 밝혀주세요.
-            </p>
           </div>
           <div className="village-hero-actions">
             <div className="village-member-count" aria-label={`마을 이웃 ${villageMembers.length}명`}>
@@ -123,7 +117,7 @@ export default function VillageView({
         <section className="village-activity" aria-labelledby="village-activity-title">
           <div className="village-activity-heading">
             <span className="village-activity-icon"><Crown size={22} aria-hidden="true" /></span>
-            <div><h2 id="village-activity-title">이번 주 활동 TOP 3</h2><p>보낸 편지 · 나눈 QT · 아멘</p></div>
+            <h2 id="village-activity-title">이번 주 활동 TOP 3</h2>
           </div>
           {activity.length > 0 ? (
             <ol className="village-activity-ranks">
@@ -142,10 +136,7 @@ export default function VillageView({
 
         <section className="village-qt-section" aria-labelledby="daily-qt-title">
           <div className="village-section-heading">
-            <div>
-              <p className="village-section-kicker">TODAY&apos;S QT</p>
-              <h2 id="daily-qt-title">오늘의 공동 QT</h2>
-            </div>
+            <h2 id="daily-qt-title">오늘의 공동 QT</h2>
             <BookOpen size={22} aria-hidden="true" />
           </div>
 
@@ -208,11 +199,7 @@ export default function VillageView({
 
         <section className="village-homes-section" aria-labelledby="village-homes-title">
           <div className="village-section-heading village-homes-heading">
-            <div>
-              <p className="village-section-kicker">OUR VILLAGE</p>
-              <h2 id="village-homes-title">우리 마을의 집</h2>
-            </div>
-            <p>집을 눌러 트리와 기도제목을 만나보세요.</p>
+            <h2 id="village-homes-title">우리 마을의 집</h2>
           </div>
 
           <ul className="village-house-grid">
