@@ -49,3 +49,17 @@ export async function POST(request: Request) {
   if (!changed.length) return Response.json({ error: "계정 정보가 바뀌었어요. 다시 로그인해 주세요." }, { status: 409 });
   return Response.json({ ok: true });
 }
+
+export async function PATCH() {
+  const user = await getChatGPTUser();
+  if (!user || user.authSource !== "account") {
+    return Response.json({ error: "팀원 계정으로 로그인해 주세요." }, { status: 401 });
+  }
+
+  await getDb().update(profiles).set({ mustChangePassword: false }).where(and(
+    eq(profiles.userId, user.userId),
+    eq(profiles.mustChangePassword, true),
+    isNull(profiles.archivedAt),
+  ));
+  return Response.json({ ok: true });
+}

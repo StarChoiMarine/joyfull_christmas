@@ -22,9 +22,9 @@ export default function LoginApp({ returnTo }: { returnTo: string }) {
       });
       const payload = await response.json() as { error?: string; mustChangePassword?: boolean };
       if (!response.ok) throw new Error(payload.error || "로그인하지 못했어요.");
-      window.location.href = payload.mustChangePassword
+      window.location.replace(payload.mustChangePassword
         ? `/change-password?return_to=${encodeURIComponent(returnTo)}`
-        : returnTo;
+        : returnTo);
     } catch (loginError) {
       setError(loginError instanceof Error ? loginError.message : "로그인하지 못했어요.");
     } finally {

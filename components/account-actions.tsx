@@ -2,19 +2,16 @@
 
 import { LogIn, LogOut, Settings } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import NotificationsMenu from "./notifications-menu";
 
 export default function AccountActions({ isTeamAccount, onRoomActivity }: { isTeamAccount: boolean; onRoomActivity?: () => void }) {
   const [busy, setBusy] = useState(false);
-  const router = useRouter();
   const logout = async () => {
     setBusy(true);
     try {
       await fetch("/api/auth/logout", { method: "POST" });
-      router.push("/login");
-      router.refresh();
+      window.location.replace("/login");
     } finally {
       setBusy(false);
     }

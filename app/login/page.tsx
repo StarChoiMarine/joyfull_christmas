@@ -1,7 +1,7 @@
 import LoginApp from "../../components/login-app";
-import { safeRelativeReturnPath } from "../chatgpt-auth";
+import { signInDestination } from "../chatgpt-auth";
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ return_to?: string }> }) {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ return_to?: string | string[] }> }) {
   const params = await searchParams;
-  return <LoginApp returnTo={safeRelativeReturnPath(params.return_to ?? "/")} />;
+  return <LoginApp returnTo={signInDestination(params.return_to)} />;
 }

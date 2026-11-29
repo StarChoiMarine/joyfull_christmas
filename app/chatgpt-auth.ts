@@ -91,10 +91,16 @@ export function safeRelativeReturnPath(value: string): string {
   } catch {
     return "/";
   }
-  if (url.origin !== "https://app.local") return "/";
+  if (url.origin !== "https://app.local" || url.pathname.startsWith("//")) return "/";
   if (isReservedAuthPath(url.pathname)) return "/";
 
   return `${url.pathname}${url.search}${url.hash}`;
+}
+
+export function signInDestination(value?: string | string[]): string {
+  const path = safeRelativeReturnPath(typeof value === "string" ? value : "/");
+  const pathname = path.split(/[?#]/, 1)[0].replace(/\/+$/, "");
+  return ["/login", "/change-password", "/settings"].includes(pathname) ? "/" : path;
 }
 
 function isReservedAuthPath(pathname: string): boolean {

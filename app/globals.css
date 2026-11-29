@@ -1375,6 +1375,7 @@ button:disabled { opacity: 0.72; }
 .auth-error { border-radius: 13px; background: #f8dfe2; padding: 12px 14px; color: var(--burgundy); font-size: 13px; font-weight: 800; }
 .auth-submit { width: 100%; min-height: 52px; margin-top: 3px; justify-content: center; }
 .auth-admin-link { display: inline-block; margin-top: 22px; color: #7d746b; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
+.auth-switch-account { min-height: 34px; align-self: center; margin-top: 0; }
 
 .settings-page { align-items: start; }
 .settings-card { width: min(100%, 510px); text-align: left; }

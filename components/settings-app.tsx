@@ -80,7 +80,7 @@ export default function SettingsApp({
               <PasswordForm />
             </>
           ) : (
-            <p>비밀번호를 바꾸려면 <a className="settings-login-link" href="/login?return_to=%2Fsettings">발급받은 팀원 계정으로 로그인</a>해 주세요.</p>
+            <p>비밀번호를 바꾸려면 <a className="settings-login-link" href="/login">발급받은 팀원 계정으로 로그인</a>해 주세요.</p>
           )}
         </section>
       </div>
