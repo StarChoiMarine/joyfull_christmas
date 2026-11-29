@@ -175,7 +175,7 @@ export default function AdminGinitoApp() {
               {data.matches.map((match) => (
                 <article className="match-card" key={match.id}>
                   <span className="match-giver">{match.giverName}</span>
-                  <span className="match-heart" aria-hidden="true">♥</span>
+                  <span className="match-arrow" aria-hidden="true">↓</span>
                   <strong>{match.receiverName}</strong>
                   <small>의 기니또</small>
                 </article>

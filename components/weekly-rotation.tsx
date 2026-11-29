@@ -6,17 +6,21 @@ import { rotationRoles, weekLabel, type RotationView } from "../lib/weekly-rotat
 
 type EditorData = { week: string; assignments: Record<string, string>; members: { id: string; name: string }[] };
 type Role = (typeof rotationRoles)[number];
-const singerRoles = rotationRoles.slice(1, 5);
-const bandRoles = rotationRoles.slice(5);
 
 function Player({ role, name }: { role: Role; name?: string }) {
   return (
     <div className={`rotation-player player-${role.id} ${name ? "is-playing" : "is-empty"}`}>
-      <span className="player-figure" aria-hidden="true">
-        {name && <><span className="player-head"><i /><i /></span><span className="player-torso" /><span className="player-instrument">{role.id === "bass" ? "🎸" : role.instrument}</span></>}
-      </span>
+      <img className="player-figure" src={role.image} alt="" width={320} height={320} />
       <span className="player-role">{role.label}</span>
-      <strong>{name || "미배정"}</strong>
+      {name ? <strong>{name}</strong> : <span className="player-unassigned">미배정</span>}
+    </div>
+  );
+}
+
+export function RotationStage({ roster }: { roster: RotationView["roster"] }) {
+  return (
+    <div className="rotation-stage" role="group" aria-label="찬양팀 무대 배치">
+      {rotationRoles.map((role) => <Player key={role.id} role={role} name={roster[role.id]} />)}
     </div>
   );
 }
@@ -46,13 +50,7 @@ export function WeeklyRotationDialog({ onClose }: { onClose: () => void }) {
       <h2 id="rotation-title">이번 주 로테</h2>
       {view && <p className="rotation-week">{weekLabel(view.week)}</p>}
       {!view && <p role={error ? "alert" : "status"}>{error || "무대를 준비하고 있어요."}</p>}
-      {view && (Object.keys(view.roster).length ? (
-        <div className="rotation-stage">
-          <div className="rotation-row">{bandRoles.map((role) => <Player key={role.id} role={role} name={view.roster[role.id]} />)}</div>
-          <div className="rotation-row">{singerRoles.map((role) => <Player key={role.id} role={role} name={view.roster[role.id]} />)}</div>
-          <div className="rotation-leader"><Player role={rotationRoles[0]} name={view.roster.leader} /></div>
-        </div>
-      ) : <p className="rotation-empty">이번 주 로테가 아직 등록되지 않았어요.</p>)}
+      {view && <RotationStage roster={view.roster} />}
     </dialog>
   );
 }
@@ -84,7 +82,7 @@ export function WeeklyRotationEditor() {
       });
       const payload = await response.json() as { error?: string };
       if (!response.ok) throw new Error(payload.error);
-      setFeedback("저장했어요. 눈마을에서 이번 주 로테를 볼 수 있어요.");
+      setFeedback("저장했어요. 마을에서 이번 주 로테를 볼 수 있어요.");
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : "로테를 저장하지 못했어요.");
     } finally {

@@ -748,7 +748,7 @@ export default function RoomApp({
             {data.room.isOwner && (
               <button ref={ginitoNoteRef} type="button" className="ginito-wall-note" aria-haspopup="dialog" onClick={() => setModal("ginito")}>
                 <span className="ginito-note-tape" aria-hidden="true" />
-                <Heart className="ginito-note-heart" size={20} fill="currentColor" aria-hidden="true" />
+                <span className="ginito-note-prayer" aria-hidden="true">🙏</span>
                 <span>내 기니또</span>
               </button>
             )}
@@ -1019,7 +1019,7 @@ export default function RoomApp({
                 <h2 id="modal-title">내 기니또</h2>
                 <div className="ginito-open-note">
                   <span className="ginito-note-tape" aria-hidden="true" />
-                  <Heart size={23} fill="currentColor" aria-hidden="true" />
+                  <span className="ginito-note-prayer" aria-hidden="true">🙏</span>
                   {data.myGinito ? <strong>{data.myGinito.displayName}</strong> : <p>아직 기니또가 배정되지 않았어요.</p>}
                 </div>
                 {data.myGinito && (

@@ -1281,7 +1281,7 @@ button:disabled { opacity: 0.72; }
 .match-card { position: relative; display: grid; min-height: 150px; align-content: center; justify-items: center; overflow: hidden; border: 1px solid rgba(43,84,66,.1); border-radius: 23px; background: linear-gradient(145deg,#eef5ef,#fff9ed); padding: 20px; text-align: center; }
 .match-card::after { position: absolute; top: -38px; right: -30px; width: 110px; height: 110px; border-radius: 50%; background: rgba(125,41,57,.06); content: ""; }
 .match-giver { color: var(--forest); font-size: 15px; font-weight: 900; }
-.match-heart { margin: 5px 0; color: var(--burgundy); font-size: 20px; }
+.match-arrow { margin: 5px 0; color: var(--burgundy); font-size: 20px; line-height: 1; }
 .match-card strong { font-size: 24px; }
 .match-card small { margin-top: 3px; color: #7a8781; font-size: 12px; font-weight: 800; }
 .admin-empty { display: flex; min-height: 260px; flex-direction: column; align-items: center; justify-content: center; color: #67766f; text-align: center; }
@@ -1654,19 +1654,8 @@ button:disabled { opacity: 0.72; }
 }
 
 
-.village-member-count {
-  display: flex;
-  min-width: 122px;
-  min-height: 52px;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border-radius: 18px;
-  background: #fffdfa;
-  color: var(--forest);
-  box-shadow: 0 14px 32px rgba(40, 68, 57, 0.11);
-  font-size: 14px;
-}
+.village-homes-heading { justify-content: flex-start; gap: 9px; flex-wrap: wrap; }
+.village-home-count { color: var(--ink-soft); font-size: 12px; font-weight: 750; white-space: nowrap; }
 
 .village-qt-section,
 .village-homes-section {
@@ -1852,10 +1841,8 @@ button:disabled { opacity: 0.72; }
   .village-view { min-height: calc(100vh - 64px); }
   .village-content { width: calc(100% - 24px); padding: 30px 0 48px; }
   .village-hero h1 { font-size: 36px; }
-  .village-member-count { width: max-content; min-height: 44px; margin-top: 18px; }
   .village-qt-section, .village-homes-section { border-radius: 26px; padding: 18px; }
   .village-section-heading h2 { font-size: 24px; }
-  .village-homes-heading { align-items: flex-end; }
   .village-house-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .village-house-button { min-height: 82px; border-radius: 11px; padding: 7px; }
   .village-house-name { gap: 4px; }
@@ -1992,30 +1979,52 @@ button:disabled { opacity: 0.72; }
 .village-room-link { min-height: 52px; margin-inline-start: auto; }
 .village-rotation-button { display: inline-flex; justify-content: center; align-items: center; gap: 6px; min-height: 52px; padding: 0 14px; border-radius: 18px; background: var(--burgundy); color: #fff9ee; font-size: 14px; font-weight: 850; box-shadow: 0 12px 25px #63313b29; }
 .village-rotation-button:hover { background: #632132; }
-.rotation-dialog { position: fixed; inset: 0; margin: auto; width: min(94%, 660px); border-radius: 28px; color: var(--ink); }
+.rotation-dialog { position: fixed; inset: 0; margin: auto; width: min(94%, 800px); border-radius: 28px; color: var(--ink); }
 .rotation-dialog::backdrop { background: #102f29ad; backdrop-filter: blur(4px); }
+.conti-preview-page { grid-template-columns: minmax(0, 1fr); }
+.conti-preview { position: relative; inset: auto; }
+.conti-preview h1 { margin: 0 0 16px; }
 .rotation-week { margin: 5px 0 16px; color: #6e5d57; font-size: 14px; font-weight: 800; }
-.rotation-stage { display: grid; gap: 9px; padding: 14px 9px 11px; border: 4px solid #6d3949; border-radius: 22px; background: radial-gradient(ellipse at 50% 9%, #f5d58f67, transparent 62%), repeating-linear-gradient(0deg,#724351 0 23px,#6c3e4e 24px 25px); box-shadow: inset 0 0 25px #2c162748; }
-.rotation-row { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 4px; }
-.rotation-leader { display: flex; justify-content: center; margin-top: 1px; }
-.rotation-leader .rotation-player { width: min(120px,34%); background: #542d44da; }
-.rotation-player { display: grid; justify-items: center; padding: 6px 2px 7px; border-radius: 12px; background: #44293b67; color: #fff3d7; text-align: center; min-width: 0; }
-.rotation-player strong { max-width: 100%; overflow-wrap: anywhere; font-size: 14px; line-height: 1.2; }
-.rotation-player.is-empty { background: #4527383e; color: #f1d5d0; }
-.rotation-player.is-empty strong { font-size: 11px; font-weight: 650; }
-.player-role { color: #ffe3a1; font-size: 12px; font-weight: 800; line-height: 1.5; }
-.player-figure { position: relative; display: block; width: 52px; height: 53px; }
-.player-head { position: absolute; z-index: 2; top: 2px; left: 12px; width: 28px; height: 26px; display: flex; align-items: center; justify-content: center; gap: 6px; border-top: 6px solid #533c34; border-radius: 47%; background: #f1be99; box-shadow: inset 0 -3px #ca8e79; }
-.player-head i { width: 2.5px; height: 3px; background: #4f3531; border-radius: 50%; }
-.player-torso { position: absolute; left: 8px; bottom: 7px; width: 36px; height: 23px; border-radius: 48% 48% 22% 22%; background: #527d67; box-shadow: inset -4px -4px #274a48; }
-.player-leader .player-torso { background: #c67766; box-shadow: inset -4px -4px #9c4f58; }
-.player-instrument { position: absolute; z-index: 3; right: 0; bottom: 0; font-size: 26px; line-height: 1; filter: drop-shadow(0 2px 2px #24193073); transform-origin: 25% 60%; animation: player-music 1.35s ease-in-out infinite alternate; }
-.player-piano .player-instrument,.player-drums .player-instrument { right: 50%; translate: 50% 0; font-size: 30px; }
-.player-bass .player-instrument { filter: hue-rotate(35deg) drop-shadow(0 2px 2px #24193073); }
-.player-electric .player-torso,.player-singer-2 .player-torso { background: #987fbb; }
-.player-drums .player-torso,.player-singer-3 .player-torso { background: #ba8d59; }
-.rotation-player:nth-child(even) .player-instrument { animation-delay: -.5s; }
-@keyframes player-music { from { transform: rotate(-6deg); } to { transform: rotate(5deg) translateY(-2px); } }
+.rotation-stage {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: repeat(26, minmax(0, 1fr));
+  grid-template-rows: repeat(10, minmax(0, 1fr));
+  aspect-ratio: 1.85;
+  min-height: 280px;
+  padding: 12px 6px;
+  border: 1px solid #e8d9bf;
+  border-radius: 20px;
+  background: radial-gradient(ellipse at 48% 35%, #fffefa, transparent 76%), #fcf3e4;
+}
+.rotation-player {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  justify-items: center;
+  align-items: end;
+  min-width: 0;
+  min-height: 0;
+  padding: 1px 1px 5px;
+  color: var(--forest-deep);
+  text-align: center;
+}
+.player-figure { display: block; width: 100%; height: 100%; max-height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+.player-role { font-size: clamp(10px, 2.6vw, 14px); font-weight: 850; line-height: 1.22; white-space: nowrap; }
+.rotation-player strong,.player-unassigned { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(10px, 2.8vw, 14px); line-height: 1.26; }
+.player-unassigned { color: #72645d; font-weight: 500; }
+.player-leader .player-role { color: var(--burgundy); }
+.player-singer-1 { grid-area: 1 / 1 / 4 / span 3; }
+.player-singer-2 { grid-area: 1 / 4 / 4 / span 3; }
+.player-singer-3 { grid-area: 1 / 7 / 4 / span 3; }
+.player-singer-4 { grid-area: 1 / 12 / 4 / span 3; }
+.player-singer-5 { grid-area: 1 / 15 / 4 / span 3; }
+.player-singer-6 { grid-area: 1 / 18 / 4 / span 3; }
+.player-leader { grid-area: 4 / 9 / 7 / span 3; }
+.player-drums { grid-area: 2 / 22 / 5 / span 5; }
+.player-bass { grid-area: 5 / 22 / 8 / span 5; }
+.player-piano { grid-area: 7 / 13 / 11 / span 5; }
 .rotation-editor { margin-bottom: 20px; }
 .rotation-editor h2 { display: flex; align-items: center; gap: 7px; }
 .rotation-fields { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin: 12px 0 17px; }
@@ -2026,7 +2035,6 @@ button:disabled { opacity: 0.72; }
   .tree-interaction .prayer-star-button { top: calc(13% - 53px); width: 65px; }
   .prayer-star-button .clay-tree-star { width: 67px; }
   .window-weather-label { top: 33.5%; left: 3%; max-width: 34%; font-size: 10px; }
-  .village-hero-actions .village-member-count { margin-top: 0; padding: 0 10px; min-width: auto; }
   .village-rotation-button { min-height: 44px; font-size: 13px; }
   .village-room-link { min-height: 44px; }
   .rotation-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
@@ -2036,7 +2044,7 @@ button:disabled { opacity: 0.72; }
   .mail-hanging-instructions { gap: 4px 8px; padding: 7px 10px; font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .window-precipitation,.rotation-stage .player-instrument,.mail-hanging-overlay .mail-drag-bauble,.tree-interaction .is-landing { animation: none; }
+  .window-precipitation,.mail-hanging-overlay .mail-drag-bauble,.tree-interaction .is-landing { animation: none; }
   .tree-fairy-light,.is-glowing .fairy-cross,.prayer-star-button.is-lit .prayer-spark,.prayer-star-button.is-lit svg,.room-stage.is-glowing::before { animation: none; }
   .is-glowing .fairy-cross,.prayer-star-button.is-lit .prayer-spark { opacity: .65; }
 }
@@ -2085,7 +2093,8 @@ button:disabled { opacity: 0.72; }
   clip-path: polygon(2% 13%, 97% 0, 94% 30%, 100% 52%, 96% 73%, 99% 100%, 0 92%, 4% 60%, 0 33%);
   pointer-events: none;
 }
-.ginito-note-heart { color: #ac5463; filter: drop-shadow(0 2px 1px #a16b5344); }
+.ginito-note-prayer { font-size: 20px; line-height: 1; }
+.ginito-open-note .ginito-note-prayer { font-size: 24px; }
 .ginito-wall-note:hover { transform: translateY(-2px) rotate(1deg); box-shadow: 2px 12px 18px #5d443b45; }
 .ginito-wall-note:focus-visible { outline: 3px solid var(--burgundy); outline-offset: 5px; }
 .ginito-note-modal { padding-top: 3px; }
@@ -2111,7 +2120,7 @@ button:disabled { opacity: 0.72; }
 .ginito-note-modal .ginito-room-link { display: flex; justify-content: center; }
 @media (max-width: 680px) {
   .ginito-wall-note { top: 8%; right: 5%; width: clamp(73px, 22%, 100px); min-height: 65px; gap: 5px; font-size: 13px; }
-  .ginito-note-heart { width: 16px; height: 16px; }
+  .ginito-wall-note .ginito-note-prayer { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ginito-wall-note { transition: none; }

@@ -1,13 +1,14 @@
 export const rotationRoles = [
-  { id: "leader", label: "리더", instrument: "🎤" },
-  { id: "singer-1", label: "싱어 1", instrument: "🎤" },
-  { id: "singer-2", label: "싱어 2", instrument: "🎤" },
-  { id: "singer-3", label: "싱어 3", instrument: "🎤" },
-  { id: "singer-4", label: "싱어 4", instrument: "🎤" },
-  { id: "piano", label: "피아노", instrument: "🎹" },
-  { id: "drums", label: "드럼", instrument: "🥁" },
-  { id: "bass", label: "베이스", instrument: "🎸" },
-  { id: "electric", label: "일렉", instrument: "🎸" },
+  { id: "leader", label: "찬양인도", image: "/conti/leader.webp" },
+  { id: "singer-1", label: "싱어 1", image: "/conti/singer-white.webp" },
+  { id: "singer-2", label: "싱어 2", image: "/conti/singer-blue.webp" },
+  { id: "singer-3", label: "싱어 3", image: "/conti/singer-pink.webp" },
+  { id: "singer-4", label: "싱어 4", image: "/conti/singer-white.webp" },
+  { id: "singer-5", label: "싱어 5", image: "/conti/singer-blue.webp" },
+  { id: "singer-6", label: "싱어 6", image: "/conti/singer-pink.webp" },
+  { id: "piano", label: "피아노", image: "/conti/piano.webp" },
+  { id: "drums", label: "드럼", image: "/conti/drums.webp" },
+  { id: "bass", label: "베이스", image: "/conti/bass.webp" },
 ] as const;
 
 export type RotationView = {

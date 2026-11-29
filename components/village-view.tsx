@@ -13,7 +13,6 @@ import {
   Snowflake,
   Sparkles,
   TreePine,
-  Users,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { DailyQt } from "../lib/mvp";
@@ -129,10 +128,6 @@ export default function VillageView({
             </h1>
           </div>
           <div className="village-hero-actions">
-            <div className="village-member-count" aria-label={`마을 이웃 ${villageMembers.length}명`}>
-              <Users size={18} aria-hidden="true" />
-              <span>이웃 <strong>{villageMembers.length}</strong>명</span>
-            </div>
             <button type="button" className="village-rotation-button" onClick={() => setShowRotation(true)}><Music2 size={17} aria-hidden="true" /> 이번 주 로테</button>
             <a className="primary-button village-room-link" href={`/?room=${encodeURIComponent(viewer.roomSlug)}`}>
               내 방으로 가기 <ArrowRight size={17} aria-hidden="true" />
@@ -209,6 +204,7 @@ export default function VillageView({
         <section className="village-homes-section" aria-labelledby="village-homes-title">
           <div className="village-section-heading village-homes-heading">
             <h2 id="village-homes-title">우리 마을의 집</h2>
+            <span className="village-home-count">이웃 {villageMembers.length}명</span>
           </div>
 
           <ul className="village-house-grid">

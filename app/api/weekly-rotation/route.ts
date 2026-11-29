@@ -10,6 +10,12 @@ const roleIds = new Set<string>(rotationRoles.map((role) => role.id));
 const currentWeek = () => mondayOf(seoulDayKey())!;
 const inputSchema = z.object({ week: z.string(), assignments: z.record(z.string()) });
 
+function withBassAssignment(assignments: Record<string, string>) {
+  const { electric, ...current } = assignments;
+  if (electric && !current.bass) current.bass = electric;
+  return current;
+}
+
 export async function GET(request: Request) {
   try {
     const user = await getChatGPTUser();
@@ -22,8 +28,10 @@ export async function GET(request: Request) {
     const members = await db.select({ id: profiles.userId, name: profiles.displayName })
       .from(profiles).where(isNull(profiles.archivedAt)).orderBy(asc(profiles.displayName));
     const names = new Map(members.map((member) => [member.id, member.name]));
-    const assignments = Object.fromEntries(Object.entries(rotation?.assignments ?? {})
-      .filter(([role, id]) => roleIds.has(role) && names.has(id)));
+    const enabledAssignments = Object.fromEntries(Object.entries(rotation?.assignments ?? {})
+      .filter(([, id]) => names.has(id)));
+    const assignments = Object.fromEntries(Object.entries(withBassAssignment(enabledAssignments))
+      .filter(([role]) => roleIds.has(role)));
     if (editing) return Response.json({ week, assignments, members });
     const roster = Object.fromEntries(Object.entries(assignments).flatMap(([role, id]) => {
       const name = names.get(id);
@@ -44,7 +52,7 @@ export async function PUT(request: Request) {
     if (!input.success) return Response.json({ error: "역할 배정을 확인해 주세요." }, { status: 400 });
     const week = currentWeek();
     if (input.data.week !== week) return Response.json({ error: "주차가 바뀌었어요. 화면을 새로고침해 주세요." }, { status: 409 });
-    const { assignments } = input.data;
+    const assignments = withBassAssignment(input.data.assignments);
     const db = getDb();
     const members = await db.select({ id: profiles.userId }).from(profiles).where(isNull(profiles.archivedAt));
     const memberIds = new Set(members.map(({ id }) => id));
