@@ -1,8 +1,15 @@
-const PBKDF2_ITERATIONS = 210_000;
+const LEGACY_PBKDF2_ITERATIONS = 210_000;
+const PBKDF2_ITERATIONS = 100_000;
+const HASH_PREFIX = "pbkdf2-sha256-100000:";
 export const MIN_PASSWORD_LENGTH = 6;
 const encoder = new TextEncoder();
 
 export async function hashPassword(password: string, salt = randomHex(16)) {
+  const hash = await derivePasswordHash(password, salt, PBKDF2_ITERATIONS);
+  return { hash: HASH_PREFIX + hash, salt };
+}
+
+async function derivePasswordHash(password: string, salt: string, iterations: number) {
   const key = await crypto.subtle.importKey(
     "raw",
     encoder.encode(password),
@@ -15,17 +22,20 @@ export async function hashPassword(password: string, salt = randomHex(16)) {
       name: "PBKDF2",
       hash: "SHA-256",
       salt: hexToBytes(salt),
-      iterations: PBKDF2_ITERATIONS,
+      iterations,
     },
     key,
     256,
   );
-  return { hash: bytesToHex(new Uint8Array(bits)), salt };
+  return bytesToHex(new Uint8Array(bits));
 }
 
 export async function verifyPassword(password: string, expectedHash: string, salt: string) {
-  const { hash } = await hashPassword(password, salt);
-  return timingSafeEqual(hash, expectedHash);
+  const versioned = expectedHash.startsWith(HASH_PREFIX);
+  const expected = versioned ? expectedHash.slice(HASH_PREFIX.length) : expectedHash;
+  if (!/^[a-f0-9]{64}$/.test(expected)) return false;
+  const iterations = versioned ? PBKDF2_ITERATIONS : LEGACY_PBKDF2_ITERATIONS;
+  return timingSafeEqual(await derivePasswordHash(password, salt, iterations), expected);
 }
 
 export function createTemporaryPassword() {
