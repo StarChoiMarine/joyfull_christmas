@@ -3,7 +3,7 @@
 import { BookOpen, Home, LoaderCircle, ShieldCheck, Sparkles, TreePine, X } from "lucide-react";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import type { DailyQt } from "../lib/mvp";
-import VillageView, { type VillageActivity } from "./village-view";
+import VillageView, { type VillageViewProps } from "./village-view";
 import AccountActions from "./account-actions";
 
 type VillageData = {
@@ -16,7 +16,8 @@ type VillageData = {
     prayerCount: number;
   }>;
   dailyQts: DailyQt[];
-  activity: VillageActivity[];
+  activity: VillageViewProps["activity"];
+  missions: VillageViewProps["missions"];
 };
 
 export default function VillageApp({ isTeamAccount = false }: { isTeamAccount?: boolean }) {
@@ -47,6 +48,11 @@ export default function VillageApp({ isTeamAccount = false }: { isTeamAccount?: 
 
   useEffect(() => {
     void loadVillage();
+    const refreshRestoredPage = (event: PageTransitionEvent) => {
+      if (event.persisted) void loadVillage();
+    };
+    window.addEventListener("pageshow", refreshRestoredPage);
+    return () => window.removeEventListener("pageshow", refreshRestoredPage);
   }, [loadVillage]);
 
   useEffect(() => {
@@ -59,8 +65,8 @@ export default function VillageApp({ isTeamAccount = false }: { isTeamAccount?: 
     try {
       const response = await fetch("/api/village", { cache: "no-store" });
       if (!response.ok) return;
-      const { activity } = await response.json() as VillageData;
-      setData((current) => current && { ...current, activity });
+      const { activity, missions } = await response.json() as VillageData;
+      setData((current) => current && { ...current, activity, missions });
     } catch { /* The next village visit refreshes the score. */ }
   };
 
@@ -161,6 +167,7 @@ export default function VillageApp({ isTeamAccount = false }: { isTeamAccount?: 
         members={data.members}
         dailyQts={data.dailyQts}
         activity={data.activity}
+        missions={data.missions}
         busy={busy}
         onEnterRoom={(roomSlug) => { window.location.href = `/?room=${encodeURIComponent(roomSlug)}`; }}
         onWriteQt={() => setModal({ kind: "write" })}

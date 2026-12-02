@@ -79,6 +79,16 @@ export const weeklyRotations = sqliteTable("weekly_rotations", {
   assignments: text("assignments", { mode: "json" }).$type<Record<string, string>>().notNull(),
 });
 
+export const weeklyContiPlaylists = sqliteTable("weekly_conti_playlists", {
+  week: text("week").primaryKey(),
+  playlistId: text("playlist_id").notNull(),
+});
+
+export const jukeboxRecommendations = sqliteTable("jukebox_recommendations", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  videoId: text("video_id").notNull().unique(),
+});
+
 export const roomCustomizations = sqliteTable("room_customizations", {
   ownerId: text("owner_id").primaryKey().references(() => profiles.userId, { onDelete: "cascade" }),
   items: text("items", { mode: "json" }).$type<(RoomProp | RoomItem)[]>().notNull(),

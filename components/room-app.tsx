@@ -35,7 +35,7 @@ import { projectTreePoint, treePlacement } from "../lib/tree-surface";
 import type { DailyQt } from "../lib/mvp";
 import {
   defaultLetterOrnament, letterOrnamentFor, letterOrnamentKinds, letterOrnamentNames,
-  moveRoomProp, roomItemKinds, roomItemLimit, roomItemNames, roomPropBounds, startingRoomProp,
+  moveRoomProp, roomItemImage, roomItemKinds, roomItemLimit, roomItemNames, roomPropBounds, startingRoomProp,
   type LetterOrnament, type RoomItem, type RoomProp,
 } from "../lib/room-items";
 
@@ -763,10 +763,11 @@ export default function RoomApp({
             <div className="rug" aria-hidden="true" />
             {visibleRoomItems.map((item) => {
               const name = roomItemNames[item.kind];
+              const art = roomItemImage(item.kind);
               const selected = isRoomEditing && selectedRoomItem === item.kind;
               const style = { "--prop-x": `${item.x * 100}%`, "--prop-y": `${item.y * 100}%`, "--prop-scale": item.scale } as React.CSSProperties;
               if (!isRoomEditing) {
-                return <img key={item.kind} src={`/room-props/${item.kind}.webp`} alt={name} className="room-scene-prop" style={style} width={128} height={132} />;
+                return <img key={item.kind} src={art} alt={name} className="room-scene-prop" style={style} width={128} height={132} />;
               }
               return (
                 <div key={item.kind} className={`room-scene-prop room-edit-prop ${selected ? "is-selected" : ""} ${item.x < .19 ? "near-left-edge" : ""}`} style={style}>
@@ -778,7 +779,7 @@ export default function RoomApp({
                     onPointerUp={(event) => dragRoomProp(event, true)}
                     onLostPointerCapture={cancelPropDrag} onPointerCancel={cancelPropDrag}
                     onKeyDown={(event) => propKeyboard(event, item)}>
-                    <img src={`/room-props/${item.kind}.webp`} alt="" draggable={false} width={128} height={132} />
+                    <img src={art} alt="" draggable={false} width={128} height={132} />
                   </button>
                   {selected && (
                     <>
@@ -906,7 +907,7 @@ export default function RoomApp({
                       className={placed ? "is-placed" : undefined}
                       disabled={savingRoom || (!placed && visibleRoomItems.length >= roomItemLimit)}
                       onClick={() => selectRoomProp(item)}>
-                      <img src={`/room-props/${item}.webp`} alt="" width={70} height={55} />
+                      <img src={roomItemImage(item)} alt="" width={70} height={55} loading="lazy" />
                       <span>{roomItemNames[item]}</span>
                     </button>
                   );
@@ -1084,7 +1085,7 @@ export default function RoomApp({
                     </div>
                   ) : data.prayers.map((prayer) => (
                     <article className="prayer-item" key={prayer.id}>
-                      <p>{prayer.body}</p>
+                      <PrayerBody body={prayer.body} />
                       {data.room.isOwner && prayerActions(prayer)}
                       {!data.room.isOwner && (
                         <button
@@ -1104,7 +1105,12 @@ export default function RoomApp({
                   <details className="completed-prayers">
                     <summary>완료한 기도제목 ({data.completedPrayers.length})</summary>
                     <div className="prayer-list">
-                      {data.completedPrayers.map((prayer) => <article className="prayer-item" key={prayer.id}><p>{prayer.body}</p>{prayerActions(prayer, true)}</article>)}
+                      {data.completedPrayers.map((prayer) => (
+                        <article className="prayer-item" key={prayer.id}>
+                          <PrayerBody body={prayer.body} />
+                          {prayerActions(prayer, true)}
+                        </article>
+                      ))}
                     </div>
                   </details>
                 )}
@@ -1253,6 +1259,33 @@ export default function RoomApp({
 
       {toast && <div className="toast" role="status">{toast}</div>}
     </main>
+  );
+}
+
+function PrayerBody({ body }: { body: string }) {
+  const textRef = useRef<HTMLSpanElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [canExpand, setCanExpand] = useState(false);
+
+  useEffect(() => {
+    const text = textRef.current;
+    if (!text || expanded) return;
+    const measureOverflow = () => setCanExpand(text.scrollHeight > text.clientHeight);
+    measureOverflow();
+    const observer = new ResizeObserver(measureOverflow);
+    observer.observe(text);
+    return () => observer.disconnect();
+  }, [body, canExpand, expanded]);
+
+  if (!canExpand) {
+    return <p className="prayer-body"><span className="prayer-body-text" ref={textRef}>{body}</span></p>;
+  }
+
+  return (
+    <button type="button" className="prayer-body" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+      <span className="prayer-body-text" ref={textRef}>{body}</span>
+      <span className="prayer-body-action">{expanded ? "접기" : "전체 보기"}</span>
+    </button>
   );
 }
 

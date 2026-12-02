@@ -3,6 +3,7 @@ import { getChatGPTUser } from "../../chatgpt-auth";
 import { getDb } from "../../../db";
 import { communityQts, mailItems, prayerReactions, prayerTopics, profiles, qtLikes, roomPrayerReactions } from "../../../db/schema";
 import { mondayOf } from "../../../lib/weekly-rotation";
+import { weeklyMissionProgress, weeklyMissionQueries } from "../../../lib/weekly-mission-data";
 import {
   ensureProfile,
   getCommunityQts,
@@ -21,7 +22,8 @@ export async function GET() {
     const dayKey = seoulDayKey();
     const week = mondayOf(dayKey)!;
     const weekStart = Date.parse(`${week}T00:00:00+09:00`) / 1000;
-    const [memberProfiles, activeTopics, todayReactions, roomReactions, dailyQts, letters, qts, amens] = await Promise.all([
+    const missionQueries = weeklyMissionQueries(db, week, viewer.userId);
+    const [memberProfiles, activeTopics, todayReactions, roomReactions, dailyQts, letters, qts, amens, topicPrayers, roomPrayers, missionLetters, topicOwners] = await Promise.all([
       db
         .select({
           userId: profiles.userId,
@@ -55,10 +57,14 @@ export async function GET() {
         .where(gte(communityQts.dayKey, week)).groupBy(communityQts.authorId),
       db.select({ userId: qtLikes.userId, actions: count() }).from(qtLikes)
         .where(gte(sql<number>`unixepoch(${qtLikes.createdAt})`, weekStart)).groupBy(qtLikes.userId),
+      missionQueries.topicPrayers,
+      missionQueries.roomPrayers,
+      missionQueries.letters,
+      missionQueries.topicOwners,
     ]);
 
     const totals = new Map<string, number>();
-    for (const entry of [...letters, ...qts, ...amens]) {
+    for (const entry of [...letters, ...qts, ...amens, ...topicPrayers, ...roomPrayers]) {
       if (entry.userId) totals.set(entry.userId, (totals.get(entry.userId) ?? 0) + entry.actions);
     }
     const activity = memberProfiles
@@ -93,7 +99,8 @@ export async function GET() {
       }),
       dailyQts,
       activity,
-    });
+      missions: weeklyMissionProgress(viewer.userId, { letters: missionLetters, topicPrayers, roomPrayers, topicOwners }),
+    }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     return Response.json({ error: publicError(error) }, { status: 500 });
   }

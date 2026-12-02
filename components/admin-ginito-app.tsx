@@ -2,7 +2,8 @@
 
 import { Check, Clipboard, KeyRound, LoaderCircle, RefreshCw, ShieldCheck, Sparkles, TreePine, Users } from "lucide-react";
 import Link from "next/link";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from "react";
 import { WeeklyRotationEditor } from "./weekly-rotation";
 import PasswordField from "./password-field";
 
@@ -19,7 +20,8 @@ type AdminData = { members: Member[]; matches: Match[] };
 type Account = { userId: string; displayName: string; loginId: string; mustChangePassword: boolean; createdAt: string };
 type Credential = { displayName: string; loginId: string; temporaryPassword: string };
 
-export default function AdminGinitoApp() {
+export default function AdminGinitoApp({ children }: { children: ReactNode }) {
+  const router = useRouter();
   const [data, setData] = useState<AdminData | null>(null);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [credentials, setCredentials] = useState<Credential[]>([]);
@@ -89,6 +91,7 @@ export default function AdminGinitoApp() {
       setRosterInput("");
       setInitialPassword("");
       setAccountMessage(payload.message ?? null);
+      router.refresh();
       const matchResponse = await fetch("/api/admin/matches", { cache: "no-store" });
       if (matchResponse.ok) setData(await matchResponse.json() as AdminData);
     } catch (accountError) {
@@ -122,6 +125,7 @@ export default function AdminGinitoApp() {
         </section>
 
         {error && <div className="admin-error" role="alert">{error}</div>}
+        {children}
         <WeeklyRotationEditor />
 
         <section className="admin-panel account-panel">

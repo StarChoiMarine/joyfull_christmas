@@ -210,9 +210,8 @@ textarea:focus-visible,
   text-align: left;
 }
 .icon-button { display: grid; width: 39px; height: 39px; flex: 0 0 auto; place-items: center; border-radius: 13px; background: #edf2ec; color: var(--forest); }
-.prayer-list { display: flex; max-height: 340px; flex-direction: column; gap: 10px; margin-top: 17px; overflow: auto; scrollbar-width: thin; }
+.prayer-list { display: flex; flex-direction: column; gap: 10px; margin-top: 17px; }
 .prayer-item { border: 1px solid rgba(49,79,67,.1); border-radius: 16px; background: #f8f5ed; padding: 14px; }
-.prayer-item p { display: -webkit-box; margin: 0 0 12px; overflow: hidden; color: #42554f; font-size: 12px; line-height: 1.65; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
 .prayer-item button { display: flex; width: 100%; min-height: 39px; align-items: center; justify-content: center; gap: 7px; border-radius: 11px; background: var(--forest); color: white; font-size: 11px; font-weight: 900; }
 .prayer-item button.prayed { background: #e8eee9; color: #49645a; }
 .empty-prayer { display: flex; min-height: 112px; flex-direction: column; align-items: center; justify-content: center; gap: 10px; border: 1px dashed rgba(66,91,80,.22); border-radius: 16px; color: #75847e; text-align: center; }
@@ -334,7 +333,6 @@ textarea:focus-visible,
   .shelf-copy { margin-bottom:11px; }
   .ornament-options { width:100%; overflow-x:auto; padding:2px 1px 5px; scrollbar-width:none; }
   .ornament-options button { width:46px; height:46px; flex:0 0 auto; }
-  .prayer-list { max-height:none; }
   .mobile-dock { position:fixed; z-index:70; right:12px; bottom:10px; left:12px; display:grid; grid-template-columns:repeat(3,1fr); overflow:hidden; border:1px solid rgba(58,79,71,.12); border-radius:20px; background:rgba(255,253,248,.93); padding:6px; box-shadow:0 16px 44px rgba(30,53,45,.17); backdrop-filter:blur(18px); }
   .mobile-dock button { display:flex; min-height:50px; align-items:center; justify-content:center; gap:6px; border-radius:15px; background:transparent; color:#51675e; font-size:10px; font-weight:900; }
   .mobile-dock button:nth-child(2) { background:#edf1ea; color:var(--forest); }
@@ -775,11 +773,28 @@ button:disabled { opacity: 0.72; }
   padding: 17px;
 }
 
-.prayer-item p {
+.prayer-item .prayer-body {
+  display: block;
+  min-height: 0;
+  margin: 0 0 12px;
+  padding: 0;
+  border-radius: 4px;
+  background: transparent;
   color: #344b40;
   font-size: 15px;
+  font-weight: 400;
   line-height: 1.65;
+  text-align: left;
 }
+
+.prayer-body-text { display: block; overflow-wrap: anywhere; white-space: pre-wrap; }
+.prayer-body:not([aria-expanded="true"]) .prayer-body-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.prayer-body-action { display: block; margin-top: 4px; color: var(--forest); font-size: 14px; font-weight: 750; text-decoration: underline; }
 
 .prayer-item button {
   min-height: 46px;
@@ -1274,6 +1289,16 @@ button:disabled { opacity: 0.72; }
 .admin-panel,.admin-members { border-radius: 30px; background: rgba(255,253,250,.94); padding: 28px; box-shadow: 0 20px 56px rgba(45,62,53,.09); }
 .admin-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 24px; }
 .admin-panel h2,.admin-members h2 { margin: 6px 0 0; font-size: 28px; }
+.admin-missions { margin-bottom: 20px; }
+.admin-missions .admin-panel-heading { gap: 8px; margin-bottom: 12px; }
+.admin-missions .admin-panel-heading > span { font-size: 13px; color: #596c60; }
+.admin-mission-table { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: left; font-size: 14px; }
+.admin-mission-table th,.admin-mission-table td { padding: 9px 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.admin-mission-table thead th { background: #edf3e9; color: var(--forest); }
+.admin-mission-table th:first-child { width: 31%; }
+.admin-mission-count { display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.admin-mission-count span { flex: 0 0 auto; min-width: 3ch; }
+.admin-mission-count progress { max-width: 110px; }
 .admin-confirm { display: flex; align-items: center; gap: 9px; border-radius: 18px; background: #f4eee2; padding: 8px 9px 8px 15px; }
 .admin-confirm span { color: #6c6258; font-size: 13px; font-weight: 800; }
 .admin-confirm > button:not(.primary-button) { min-height: 40px; padding: 0 10px; color: #756b62; font-weight: 800; }
@@ -1399,6 +1424,9 @@ button:disabled { opacity: 0.72; }
   .admin-count { min-width: 0; }
   .admin-panel,.admin-members { border-radius: 24px; padding: 19px; }
   .admin-panel-heading { align-items: stretch; flex-direction: column; }
+  .admin-mission-table { font-size: 12px; }
+  .admin-mission-table th,.admin-mission-table td { padding: 8px 5px; }
+  .admin-mission-count { flex-direction: column; align-items: stretch; gap: 4px; }
   .account-actions { align-items: stretch; flex-direction: column; }
   .credential-notice { align-items: stretch; flex-direction: column; }
   .credential-notice button { justify-content: center; }
@@ -1499,7 +1527,7 @@ button:disabled { opacity: 0.72; }
 .prayer-star-card p { margin: 0 0 15px; color: #65746d; font-size: 14px; line-height: 1.6; }
 .star-open-button { min-height: 42px; background: var(--green-tint); color: var(--forest); }
 
-.prayer-modal-list { max-height: 390px; margin-bottom: 18px; }
+.prayer-modal-list { margin-bottom: 18px; }
 .prayer-modal-star { background: #fff2c8; color: #c88c26; }
 
 .stationery-picker {
@@ -1979,12 +2007,48 @@ button:disabled { opacity: 0.72; }
 .village-room-link { min-height: 52px; margin-inline-start: auto; }
 .village-rotation-button { display: inline-flex; justify-content: center; align-items: center; gap: 6px; min-height: 52px; padding: 0 14px; border-radius: 18px; background: var(--burgundy); color: #fff9ee; font-size: 14px; font-weight: 850; box-shadow: 0 12px 25px #63313b29; }
 .village-rotation-button:hover { background: #632132; }
+.village-jukebox-button { width: 52px; min-height: 52px; padding: 0; color: var(--forest); }
+.village-jukebox-button:hover { background: var(--green-tint); }
 .rotation-dialog { position: fixed; inset: 0; margin: auto; width: min(94%, 800px); border-radius: 28px; color: var(--ink); }
 .rotation-dialog::backdrop { background: #102f29ad; backdrop-filter: blur(4px); }
 .conti-preview-page { grid-template-columns: minmax(0, 1fr); }
 .conti-preview { position: relative; inset: auto; }
 .conti-preview h1 { margin: 0 0 16px; }
 .rotation-week { margin: 5px 0 16px; color: #6e5d57; font-size: 14px; font-weight: 800; }
+.jukebox-dialog { width: min(94%, 600px); }
+.jukebox-heading { display: flex; align-items: center; gap: 12px; padding-right: 44px; }
+.jukebox-heading h2 { margin: 0; color: var(--forest-deep); font-size: 25px; font-weight: 900; line-height: 1.2; }
+.jukebox-icon { display: grid; width: 46px; height: 46px; flex: none; place-items: center; border-radius: 15px; background: var(--burgundy-tint); color: var(--burgundy); }
+.jukebox-sections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin: 18px 0; padding: 4px; border-radius: 16px; background: var(--green-tint); }
+.jukebox-sections button { display: flex; min-height: 44px; justify-content: center; align-items: center; gap: 6px; border-radius: 12px; padding: 0 6px; color: var(--forest-deep); font-size: 14px; font-weight: 800; }
+.jukebox-sections button[aria-pressed="true"] { background: var(--forest); color: var(--paper); }
+.jukebox-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 12px; color: var(--ink-soft); font-size: 14px; }
+.jukebox-controls a, .jukebox-playback a { display: inline-flex; min-height: 44px; align-items: center; color: var(--forest); font-size: 14px; font-weight: 750; text-decoration: underline; text-underline-offset: 3px; }
+.jukebox-player { position: relative; min-height: 200px; aspect-ratio: 16 / 9; margin-bottom: 8px; overflow: hidden; border-radius: 14px; background: #1a2220; }
+.jukebox-player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.jukebox-message, .jukebox-playback p { margin: 12px 0; color: var(--ink-soft); font-size: 14px; line-height: 1.5; }
+.jukebox-form { display: grid; gap: 8px; margin-top: 16px; }
+.jukebox-form label { color: var(--forest-deep); font-size: 14px; font-weight: 800; }
+.jukebox-form input { min-width: 0; min-height: 46px; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; background: #faf8f2; font-size: 16px; }
+.jukebox-form button { justify-self: start; color: var(--forest); }
+.jukebox-dialog.is-docked {
+  z-index: 75;
+  inset: auto 16px 16px auto;
+  width: 216px;
+  margin: 0;
+  border: 0;
+  padding: 0 8px 6px;
+  border-radius: 18px;
+  animation: none;
+}
+.jukebox-dock-header { display: flex; align-items: center; gap: 4px; padding-left: 4px; color: var(--forest-deep); font-size: 14px; font-weight: 800; }
+.jukebox-dock-header span { flex: 1; }
+.jukebox-dock-header button { display: grid; width: 44px; height: 44px; flex: none; place-items: center; border-radius: 10px; }
+.jukebox-dock-header button:hover { background: var(--green-tint); }
+.is-docked .jukebox-player { width: 200px; height: 200px; margin: 0; border-radius: 0; }
+.is-docked .jukebox-playback p { margin: 8px 0 0; }
+.is-docked .jukebox-playback a { display: none; }
+.is-docked .jukebox-playback p + a { display: inline-flex; }
 .rotation-stage {
   display: grid;
   width: 100%;
@@ -2036,6 +2100,8 @@ button:disabled { opacity: 0.72; }
   .prayer-star-button .clay-tree-star { width: 67px; }
   .window-weather-label { top: 33.5%; left: 3%; max-width: 34%; font-size: 10px; }
   .village-rotation-button { min-height: 44px; font-size: 13px; }
+  .village-jukebox-button { width: 44px; min-height: 44px; }
+  .jukebox-dialog.is-docked { right: 10px; bottom: calc(82px + env(safe-area-inset-bottom)); }
   .village-room-link { min-height: 44px; }
   .rotation-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .rotation-dialog { padding: 24px 12px 14px; }
@@ -2252,11 +2318,12 @@ button.tree-mail-bauble:hover .letter-ornament-art { filter: drop-shadow(0 0 5px
   .christmas-letter-paper { width: min(100%, max(350px, calc(86dvh - 135px))); margin-inline: auto; }
 }
 
-.village-activity { display: flex; align-items: center; gap: 18px; margin: 0 0 24px; padding: 17px 22px; border-radius: 25px; background: linear-gradient(112deg, #632635, #922d46); color: #fff8e5; box-shadow: 0 12px 26px #63313b23; }
+.village-weekly { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 29%); gap: 12px; margin-bottom: 24px; }
+.village-activity { display: grid; align-content: center; gap: 14px; min-width: 0; padding: 17px 22px; border-radius: 25px; background: linear-gradient(112deg, #632635, #922d46); color: #fff8e5; box-shadow: 0 12px 26px #63313b23; }
 .village-activity-heading { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
 .village-activity-icon { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 13px; background: #ffebb738; color: #ffe298; }
 .village-activity-heading h2 { margin: 0; font-size: 17px; }
-.village-activity-ranks { display: grid; flex: 1; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.village-activity-ranks { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .village-activity-ranks button { display: flex; width: 100%; min-width: 0; min-height: 46px; align-items: center; gap: 7px; border-radius: 13px; padding: 5px 8px; background: #fff4df; color: #6d2b40; text-align: left; }
 .village-activity-ranks button:hover { background: #ffdc9b; }
 .activity-rank { display: grid; width: 26px; height: 26px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: #f0d8d9; font-size: 13px; font-weight: 900; }
@@ -2265,12 +2332,28 @@ button.tree-mail-bauble:hover .letter-ornament-art { filter: drop-shadow(0 0 5px
 .village-activity-ranks strong { overflow-wrap: anywhere; font-size: 14px; }
 .village-activity-ranks small { font-size: 11px; }
 .village-activity-empty { margin: 0; font-size: 14px; color: #fff2de; }
+.village-missions { min-width: 0; padding: 14px 16px; border: 1px solid #d6e2ce; border-radius: 25px; background: #f7faee; color: #214d3d; box-shadow: 0 8px 20px #21493517; }
+.village-missions h2 { display: flex; align-items: center; gap: 7px; margin: 0 0 10px; font-size: 16px; }
+.village-mission-list { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+.village-mission-list li { display: grid; gap: 4px; min-width: 0; }
+.village-mission-label { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; font-size: 13px; }
+.village-mission-label span { flex: 0 0 auto; font-variant-numeric: tabular-nums; font-weight: 800; }
+.mission-progress { display: block; width: 100%; height: 7px; appearance: none; border: 0; border-radius: 99px; overflow: hidden; color: #367b59; background: #dce6d6; }
+.mission-progress::-webkit-progress-bar { background: #dce6d6; }
+.mission-progress::-webkit-progress-value { border-radius: 99px; background: #367b59; }
+.mission-progress::-moz-progress-bar { border-radius: 99px; background: #367b59; }
+.village-mission-list small { font-size: 11px; line-height: 1.4; color: #4e6256; }
+.mission-status { display: inline-block; border-radius: 99px; padding: 2px 7px; background: #eee7df; color: #665b50; font-size: 11px; font-weight: 750; white-space: nowrap; }
+.mission-status[data-complete="true"] { background: #d9edda; color: #24553b; }
 @media (max-width: 680px) {
   .mail-ornament-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .room-item-options button { flex-basis: 77px; }
   .room-item-shelf { padding: 13px; }
   .room-item-header p { font-size: 12px; }
-  .village-activity { display: grid; gap: 10px; padding: 13px; }
+  .village-weekly { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .village-activity { gap: 10px; padding: 13px; }
+  .village-mission-list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
+  .village-mission-topic { grid-column: 1 / -1; }
   .village-activity-icon { width: 35px; height: 35px; }
   .village-activity-ranks { gap: 5px; }
   .village-activity-ranks button { gap: 5px; padding: 5px; }

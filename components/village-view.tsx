@@ -6,16 +6,20 @@ import {
   ChevronLeft,
   ChevronRight,
   Crown,
+  Disc3,
   Heart,
   Home,
   Music2,
   Plus,
   Snowflake,
   Sparkles,
+  Target,
   TreePine,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { DailyQt } from "../lib/mvp";
+import { weeklyMissionGoals, type WeeklyMissionProgress } from "../lib/weekly-missions";
+import { JukeboxDialog } from "./jukebox";
 import { WeeklyRotationDialog } from "./weekly-rotation";
 
 type Viewer = {
@@ -38,6 +42,7 @@ export type VillageViewProps = {
   members: VillageMember[];
   dailyQts: DailyQt[];
   activity: VillageActivity[];
+  missions: WeeklyMissionProgress;
   busy: boolean;
   onEnterRoom: (roomSlug: string) => void;
   onWriteQt: () => void;
@@ -50,6 +55,7 @@ export default function VillageView({
   members,
   dailyQts,
   activity,
+  missions,
   busy,
   onEnterRoom,
   onWriteQt,
@@ -57,6 +63,7 @@ export default function VillageView({
   onLikeQt,
 }: VillageViewProps) {
   const [showRotation, setShowRotation] = useState(false);
+  const [showJukebox, setShowJukebox] = useState(false);
   const [qtScroll, setQtScroll] = useState({ previous: false, next: false });
   const qtTrackRef = useRef<HTMLUListElement>(null);
 
@@ -129,30 +136,61 @@ export default function VillageView({
           </div>
           <div className="village-hero-actions">
             <button type="button" className="village-rotation-button" onClick={() => setShowRotation(true)}><Music2 size={17} aria-hidden="true" /> 이번 주 로테</button>
+            <button type="button" className="secondary-button village-jukebox-button" aria-label="주크박스 열기" aria-haspopup="dialog" onClick={() => setShowJukebox(true)}>
+              <Disc3 size={20} aria-hidden="true" />
+            </button>
             <a className="primary-button village-room-link" href={`/?room=${encodeURIComponent(viewer.roomSlug)}`}>
               내 방으로 가기 <ArrowRight size={17} aria-hidden="true" />
             </a>
           </div>
         </header>
-        <section className="village-activity" aria-labelledby="village-activity-title">
-          <div className="village-activity-heading">
-            <span className="village-activity-icon"><Crown size={22} aria-hidden="true" /></span>
-            <h2 id="village-activity-title">이번 주 활동 TOP 3</h2>
-          </div>
-          {activity.length > 0 ? (
-            <ol className="village-activity-ranks">
-              {activity.map(({ displayName, roomSlug, actions }, rank) => (
-                <li key={roomSlug}>
-                  <button type="button" onClick={() => onEnterRoom(roomSlug)}>
-                    <span className="activity-rank" aria-label={`${rank + 1}위`}>{rank === 0 ? <Crown size={16} aria-hidden="true" /> : rank + 1}</span>
-                    <span><strong>{displayName}</strong><small>{actions}회</small></span>
-                  </button>
-                </li>
-              ))}
-            </ol>
-          ) : <p className="village-activity-empty">이번 주 첫 활동을 기다리고 있어요.</p>}
-        </section>
+        <div className="village-weekly">
+          <section className="village-activity" aria-labelledby="village-activity-title">
+            <div className="village-activity-heading">
+              <span className="village-activity-icon"><Crown size={22} aria-hidden="true" /></span>
+              <h2 id="village-activity-title">이번 주 활동 TOP 3</h2>
+            </div>
+            {activity.length > 0 ? (
+              <ol className="village-activity-ranks">
+                {activity.map(({ displayName, roomSlug, actions }, rank) => (
+                  <li key={roomSlug}>
+                    <button type="button" onClick={() => onEnterRoom(roomSlug)}>
+                      <span className="activity-rank" aria-label={`${rank + 1}위`}>{rank === 0 ? <Crown size={16} aria-hidden="true" /> : rank + 1}</span>
+                      <span><strong>{displayName}</strong><small>{actions}회</small></span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            ) : <p className="village-activity-empty">이번 주 첫 활동을 기다리고 있어요.</p>}
+          </section>
+          <section className="village-missions" aria-labelledby="village-missions-title">
+            <h2 id="village-missions-title"><Target size={18} aria-hidden="true" /> 이번 주 미션</h2>
+            <ul className="village-mission-list">
+              {[
+                { name: `이웃 트리에 편지 ${weeklyMissionGoals.letters}개 달기`, done: missions.letters, goal: weeklyMissionGoals.letters, guide: "이웃 방에서 ‘트리에 편지 달기’" },
+                { name: `기도 ${weeklyMissionGoals.prayers}번 완료하기`, done: missions.prayers, goal: weeklyMissionGoals.prayers, guide: "이웃 트리의 별에서 ‘기도했어요’ 누르기" },
+              ].map(({ name, done, goal, guide }) => {
+                const completed = Math.min(done, goal);
+                return (
+                  <li key={name}>
+                    <div className="village-mission-label"><strong>{name}</strong><span>{completed}/{goal}</span></div>
+                    <progress className="mission-progress" value={completed} max={goal} aria-label={name} aria-valuetext={`목표 ${goal}, 완료 ${completed}`} />
+                    <small>{guide}</small>
+                  </li>
+                );
+              })}
+              <li className="village-mission-topic">
+                <div className="village-mission-label">
+                  <strong>기도제목 추가하기</strong>
+                  <span className="mission-status" data-complete={missions.addedPrayerTopic}>{missions.addedPrayerTopic ? "완료" : "미완료"}</span>
+                </div>
+                <small>내 방에서 ‘기도제목 추가하기’</small>
+              </li>
+            </ul>
+          </section>
+        </div>
         {showRotation && <WeeklyRotationDialog onClose={() => setShowRotation(false)} />}
+        <JukeboxDialog open={showJukebox} onOpen={() => setShowJukebox(true)} onClose={() => setShowJukebox(false)} />
 
         <section id="qt-shares" className="village-qt-section" aria-labelledby="daily-qt-title">
           <div className="village-section-heading village-qt-heading">
